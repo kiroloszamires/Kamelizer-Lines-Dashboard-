@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17332f">
+<title>Kamelizer | Network</title>
+<style>
+
+:root{
+  --bg:#f5f6f3;--surface:#fff;--surface-2:#f8faf8;--ink:#202d2a;--muted:#75817d;--line:#e7ece8;
+  --brand:#e4775f;--brand-dark:#c95e48;--brand-soft:#fff0eb;--teal:#1d6a62;--teal-soft:#e8f3f0;
+  --nav:#17332f;--nav-2:#20443e;--nav-muted:#afc2bc;--good:#237c5a;--good-bg:#e7f5ed;
+  --warn:#a66b21;--warn-bg:#fff4df;--bad:#b84e4a;--bad-bg:#ffedeb;--neutral:#68736f;--neutral-bg:#eef1ef;
+  --shadow:0 14px 35px rgba(25,48,42,.055);--shadow-soft:0 5px 16px rgba(25,48,42,.045);--radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.5;letter-spacing:.002em}
+button,input,select{font:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(228,119,95,.26);outline-offset:2px}
+[hidden]{display:none!important}
+.app-shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
+.sidebar-overlay{display:none}
+.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:25px 17px 18px;background:var(--nav);color:#fff;overflow-y:auto;z-index:20}
+.brand{display:flex;align-items:center;gap:12px;padding:2px 10px 30px;text-decoration:none;color:#fff}
+.brand img{width:47px;height:47px;object-fit:cover;border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.brand-copy{display:flex;flex-direction:column;line-height:1.05}
+.brand-copy strong{font-size:20px;font-weight:760;letter-spacing:-.8px}
+.brand-copy span{font-size:10px;color:#b6c9c2;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+.nav-label{padding:12px 13px 8px;color:#86a19a;font-size:10px;font-weight:750;letter-spacing:1.8px;text-transform:uppercase}
+.nav-list{display:grid;gap:6px}
+.nav-item{display:flex;align-items:center;gap:13px;width:100%;padding:12px 13px;border:0;border-radius:12px;background:transparent;color:#c4d2cd;text-align:start;font-size:13px;font-weight:600;transition:background .18s,color .18s,transform .18s}
+.nav-item:hover{background:rgba(255,255,255,.075);color:#fff;transform:translateX(2px)}
+.nav-item.active{background:linear-gradient(105deg,rgba(228,119,95,.23),rgba(255,255,255,.075));color:#fff;box-shadow:inset 3px 0 var(--brand)}
+.nav-icon{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:rgba(255,255,255,.07);font-size:14px;color:#f1a08d;flex:none}
+.nav-item.active .nav-icon{background:rgba(228,119,95,.22);color:#ffb29f}
+.sidebar-spacer{flex:1;min-height:25px}
+.workspace-note{border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.045);border-radius:14px;padding:13px;margin:18px 3px 14px}
+.workspace-note-top{display:flex;align-items:center;gap:8px;color:#e6f0ec;font-size:11px;font-weight:650}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#67c79c;box-shadow:0 0 0 4px rgba(103,199,156,.12)}
+.workspace-note small{display:block;color:#9db4ad;font-size:10px;margin:6px 0 0 15px}
+.sidebar-footer{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0;color:#8ca69e;font-size:10px}
+.main-area{min-width:0;padding:0 34px 42px}
+.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.topbar-left{display:flex;align-items:center;gap:13px;min-width:0}
+.mobile-menu{display:none;width:39px;height:39px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-size:18px}
+.crumb{font-size:11px;color:var(--muted);font-weight:650;letter-spacing:.7px;text-transform:uppercase}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.language-btn{height:38px;padding:0 12px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--ink);font-size:12px;font-weight:650}
+.language-btn:hover{border-color:#cbd8d1;background:#fbfdfb}
+.user-chip{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px 10px 5px 6px;min-width:0}
+.avatar{width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:var(--teal-soft);color:var(--teal);font-weight:800;font-size:11px;flex:none}
+.user-meta{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.user-meta strong{font-size:11px;font-weight:700;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-meta small{font-size:9px;color:var(--muted);margin-top:4px}
+.logout-btn{height:38px;border:1px solid var(--line);background:transparent;border-radius:10px;padding:0 12px;color:#697570;font-size:11px;font-weight:650}
+.logout-btn:hover{background:#fff;color:var(--bad);border-color:#f1d7d4}
+.content{max-width:1500px;margin:0 auto}
+.page{display:none;animation:fadeIn .22s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:0 0 23px}
+.page-heading h1{font-size:29px;line-height:1.15;letter-spacing:-1.15px;margin:5px 0 7px;font-weight:760;color:#1c2c28}
+.page-heading p{margin:0;color:var(--muted);font-size:12px;max-width:620px}
+.eyebrow{font-size:10px;letter-spacing:1.7px;color:var(--brand-dark);font-weight:800;text-transform:uppercase}
+.heading-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:41px;padding:0 15px;border:1px solid transparent;border-radius:11px;background:var(--brand);color:#fff;font-size:12px;font-weight:750;box-shadow:0 7px 16px rgba(228,119,95,.18);transition:transform .16s,background .16s,box-shadow .16s}
+.btn:hover{background:var(--brand-dark);transform:translateY(-1px);box-shadow:0 9px 20px rgba(228,119,95,.22)}
+.btn.secondary{background:#fff;color:#3a4b45;border-color:var(--line);box-shadow:none}
+.btn.secondary:hover{background:#f8fbf9;border-color:#cbd8d1;box-shadow:none}
+.btn.teal{background:var(--teal);box-shadow:0 7px 16px rgba(29,106,98,.14)}
+.btn.teal:hover{background:#16574f}
+.btn.small{min-height:34px;padding:0 11px;border-radius:9px;font-size:11px}
+.btn-icon{font-size:17px;line-height:1}
+.welcome-panel{position:relative;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:158px;overflow:hidden;padding:25px 28px;border-radius:22px;background:linear-gradient(112deg,#1c4b44 0%,#24685f 62%,#2d7a70 100%);color:#fff;box-shadow:0 16px 34px rgba(25,85,75,.16);margin-bottom:18px}
+.welcome-panel:before,.welcome-panel:after{content:"";position:absolute;border:1px solid rgba(255,255,255,.11);border-radius:50%;pointer-events:none}
+.welcome-panel:before{width:260px;height:260px;right:8%;top:-165px;box-shadow:0 0 0 26px rgba(255,255,255,.025),0 0 0 55px rgba(255,255,255,.02)}
+.welcome-panel:after{width:180px;height:180px;right:-65px;bottom:-110px}
+.welcome-copy,.welcome-actions{position:relative;z-index:1}
+.welcome-copy .kicker{font-size:10px;text-transform:uppercase;letter-spacing:1.7px;color:#b6d9d0;font-weight:750}
+.welcome-copy h2{font-size:23px;letter-spacing:-.8px;line-height:1.2;margin:8px 0 7px}
+.welcome-copy p{color:#d4e8e2;font-size:12px;margin:0;max-width:540px}
+.welcome-actions{display:flex;gap:9px;flex-wrap:wrap}
+.welcome-panel .btn{background:#fff;color:#1c554d;box-shadow:none}
+.welcome-panel .btn:hover{background:#f1f8f5}
+.welcome-panel .btn.ghost{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.22);color:#fff}
+.welcome-panel .btn.ghost:hover{background:rgba(255,255,255,.18)}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{position:relative;overflow:hidden;padding:17px 17px 15px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-soft);min-width:0}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-label{font-size:10px;color:var(--muted);font-weight:750;letter-spacing:.85px;text-transform:uppercase}
+.kpi-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:var(--teal-soft);color:var(--teal);font-size:14px;flex:none}
+.kpi:nth-child(2) .kpi-icon{background:var(--good-bg);color:var(--good)}
+.kpi:nth-child(3) .kpi-icon{background:var(--warn-bg);color:var(--warn)}
+.kpi:nth-child(4) .kpi-icon{background:var(--brand-soft);color:var(--brand-dark)}
+.kpi:nth-child(5) .kpi-icon{background:#edf0fb;color:#6672a8}
+.kpi-value{font-size:25px;font-weight:790;letter-spacing:-1px;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#20312c}
+.kpi-note{font-size:10px;color:#8b9691;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.95fr);gap:15px;margin-bottom:15px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:19px;box-shadow:var(--shadow-soft);min-width:0}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:15px}
+.panel-head h3{font-size:14px;letter-spacing:-.25px;margin:0;font-weight:760}
+.panel-head p{font-size:10px;color:var(--muted);margin:4px 0 0}
+.panel-link{border:0;background:transparent;color:var(--teal);font-size:10px;font-weight:750;padding:4px 0}
+.panel-link:hover{text-decoration:underline}
+.chart-wrap{height:195px;display:flex;align-items:stretch;gap:12px;padding-top:6px}
+.chart-y{display:flex;flex-direction:column;justify-content:space-between;color:#9aa49f;font-size:9px;padding:3px 0 24px;white-space:nowrap}
+.chart-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;gap:12px;flex:1;min-width:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,#edf1ed 48px,#edf1ed 49px);background-size:100% 148px;background-repeat:no-repeat;background-position:top 3px left}
+.chart-column{height:100%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:7px;min-width:0}
+.chart-value{font-size:9px;color:#7e8c86;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:ellipsis}
+.chart-bar-track{height:135px;width:min(33px,74%);display:flex;align-items:flex-end;justify-content:center}
+.chart-bar{width:100%;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#79b4a7,#3a8276);transition:height .25s ease}
+.chart-column.current .chart-bar{background:linear-gradient(180deg,#f19a82,#df7056)}
+.chart-month{font-size:9px;color:#8b9791;font-weight:650}
+.chart-empty{display:grid;place-items:center;width:100%;height:160px;border:1px dashed #dce5df;border-radius:12px;color:#8b9691;font-size:11px;text-align:center;padding:18px}
+.status-list{display:grid;gap:14px}
+.status-row{display:grid;grid-template-columns:95px 1fr 28px;align-items:center;gap:10px}
+.status-name{display:flex;align-items:center;gap:7px;color:#52615b;font-size:11px;font-weight:650}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#aab4af;flex:none}
+.status-dot.open{background:#319a6b}.status-dot.suspended{background:#dfa63d}.status-dot.closed{background:#d36b62}.status-dot.review{background:#9aa39f}
+.status-track{height:7px;background:#f0f3f1;border-radius:20px;overflow:hidden}
+.status-fill{height:100%;border-radius:20px;background:#9aa39f}
+.status-fill.open{background:#55a982}.status-fill.suspended{background:#e2b154}.status-fill.closed{background:#d77b71}.status-fill.review{background:#aab2ae}
+.status-count{text-align:end;font-size:11px;font-weight:750;color:#52615b}
+.lower-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:15px}
+.branch-list,.renewal-list{display:grid;gap:8px}
+.branch-item,.renewal-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid #edf1ed;border-radius:12px;background:#fcfdfc}
+.branch-item-main,.renewal-main{display:flex;align-items:center;gap:10px;min-width:0}
+.branch-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#edf4f1;color:#2e7569;font-size:12px;font-weight:800;flex:none}
+.branch-name{font-size:11px;font-weight:740;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.branch-meta{font-size:9px;color:#8a9690;margin-top:3px}
+.branch-count{padding:5px 8px;border-radius:8px;background:#f0f5f2;color:#3a7469;font-size:9px;font-weight:750;white-space:nowrap}
+.renewal-date{font-size:10px;color:#61716a;font-weight:700;white-space:nowrap}
+.renewal-days{display:block;color:#9aa49e;font-size:9px;font-weight:500;text-align:end;margin-top:3px}
+.empty-state{padding:21px 15px;text-align:center;border:1px dashed #dce5df;border-radius:12px;color:#87938d;font-size:11px}
+.table-panel{padding:0;overflow:hidden}
+.table-panel .panel-head{padding:19px 19px 0}
+.table-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:0 19px 16px}
+.search-box{position:relative;flex:1 1 220px;min-width:180px}
+.search-box span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8a9791;font-size:14px;pointer-events:none}
+.search-box input{padding-left:35px}
+.field-control{height:39px;min-width:135px;max-width:100%;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#43524c;font-size:11px;outline:none}
+.search-box input:focus,.field-control:focus,.field input:focus,.field select:focus{border-color:#a8c5bb;box-shadow:0 0 0 3px rgba(58,130,118,.10)}
+.table-scroll{overflow:auto;width:100%}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;min-width:920px}
+th{padding:12px 14px;background:#f8faf8;color:#89958f;font-size:9px;letter-spacing:.8px;text-transform:uppercase;text-align:start;font-weight:800;border-top:1px solid #edf1ed;border-bottom:1px solid #edf1ed}
+td{padding:13px 14px;font-size:11px;color:#58665f;border-bottom:1px solid #f0f3f0;vertical-align:middle}
+tbody tr:hover td{background:#fcfdfc}tbody tr:last-child td{border-bottom:0}
+td strong{color:#283b34;font-size:11px;font-weight:740}
+.provider-pill{display:inline-flex;align-items:center;padding:4px 8px;border-radius:7px;background:#f0f5f2;color:#4e756a;font-size:10px;font-weight:750}
+.status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:30px;font-size:9px;font-weight:750}
+.status-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status-pill.open{color:var(--good);background:var(--good-bg)}.status-pill.suspended{color:var(--warn);background:var(--warn-bg)}.status-pill.closed{color:var(--bad);background:var(--bad-bg)}.status-pill.review{color:var(--neutral);background:var(--neutral-bg)}
+.text-action{border:0;background:transparent;color:var(--teal);font-weight:750;font-size:10px;padding:5px 7px;border-radius:7px}
+.text-action:hover{background:var(--teal-soft)}
+.table-empty{padding:35px 20px;text-align:center;color:#87938d;font-size:11px}
+.table-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 19px;border-top:1px solid #edf1ed;color:#8b9791;font-size:10px}
+.inline-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.inline-stat{padding:16px 17px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow-soft)}
+.inline-stat span{display:block;color:var(--muted);font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.8px}
+.inline-stat strong{display:block;color:#263a33;font-size:22px;letter-spacing:-.8px;margin-top:7px}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.breakdown{display:grid;gap:12px}
+.break-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,1.5fr) auto;align-items:center;gap:10px}
+.break-label{font-size:11px;color:#53635b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.break-track{height:8px;background:#eff3f0;border-radius:20px;overflow:hidden}
+.break-fill{height:100%;background:linear-gradient(90deg,#80b7a8,#3b8275);border-radius:20px}
+.break-value{font-size:10px;color:#52645c;font-weight:750;text-align:end;white-space:nowrap}
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(18,37,32,.55);backdrop-filter:blur(5px)}
+.modal.show{display:flex}
+.dialog{width:min(680px,100%);max-height:min(90vh,850px);overflow:auto;background:#fff;border:1px solid rgba(255,255,255,.5);border-radius:20px;box-shadow:0 28px 90px rgba(10,28,23,.28);padding:23px}
+.dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.dialog-head h2{font-size:19px;letter-spacing:-.5px;margin:0;color:#1f342d}
+.dialog-head p{margin:5px 0 0;color:#84908a;font-size:11px}
+.close-btn{width:31px;height:31px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#77837d;font-size:17px;flex:none}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.field label{display:block;color:#67756e;font-size:10px;font-weight:750;margin-bottom:6px}
+.field input,.field select{width:100%;height:42px;border:1px solid #dfe7e2;border-radius:10px;padding:0 11px;color:#263830;background:#fff;font-size:12px;outline:none}
+.field.full{grid-column:1/-1}
+.field-hint{color:#97a29c;font-size:9px;margin-top:5px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:21px;padding-top:16px;border-top:1px solid #edf1ed}
+.auth-screen{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(circle at 18% 16%,rgba(228,119,95,.22),transparent 28%),radial-gradient(circle at 85% 82%,rgba(55,136,122,.18),transparent 30%),#edf2ee}
+.auth-card{display:grid;grid-template-columns:.9fr 1.1fr;width:min(790px,100%);min-height:440px;border-radius:24px;overflow:hidden;background:#fff;border:1px solid #e2eae4;box-shadow:0 28px 90px rgba(26,55,46,.15)}
+.auth-side{display:flex;flex-direction:column;justify-content:space-between;padding:28px;background:linear-gradient(145deg,#173c35,#286e62);color:#fff;position:relative;overflow:hidden}
+.auth-side:before{content:"";position:absolute;width:330px;height:330px;border:1px solid rgba(255,255,255,.16);border-radius:50%;right:-180px;bottom:-130px;box-shadow:0 0 0 30px rgba(255,255,255,.03),0 0 0 65px rgba(255,255,255,.025)}
+.auth-brand{position:relative;z-index:1;display:flex;align-items:center;gap:11px}
+.auth-brand img{width:48px;height:48px;border-radius:14px;object-fit:cover}
+.auth-brand strong{font-size:21px;letter-spacing:-.6px}
+.auth-side-copy{position:relative;z-index:1;margin:50px 0 20px}
+.auth-side-copy .kicker{font-size:9px;color:#b8dbd1;letter-spacing:1.7px;font-weight:800}
+.auth-side-copy h2{font-size:27px;line-height:1.15;letter-spacing:-.9px;margin:10px 0}
+.auth-side-copy p{font-size:11px;line-height:1.65;color:#d5e9e2;max-width:260px;margin:0}
+.auth-foot{position:relative;z-index:1;font-size:9px;color:#a9c6bd}
+.auth-main{padding:34px 35px;display:flex;flex-direction:column;justify-content:center}
+.auth-main h2{font-size:22px;letter-spacing:-.6px;margin:0 0 6px;color:#20362e}
+.auth-main>p{font-size:11px;color:#87948d;margin:0 0 22px}
+.auth-main .field{margin-bottom:13px}
+.auth-main .field input{height:44px}
+.auth-main .btn{width:100%;margin-top:7px}
+.auth-error{display:none;margin:9px 0;padding:10px 12px;border-radius:9px;background:#fff0ee;color:#a94740;font-size:10px}
+.auth-hint{margin-top:12px!important;font-size:9px!important;color:#a0aaa5!important}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:120;padding:11px 15px;background:#1d3932;color:#fff;border-radius:11px;box-shadow:0 12px 28px rgba(15,35,28,.2);font-size:11px;font-weight:650;transition:opacity .2s,transform .2s;max-width:min(90vw,520px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.rtl{letter-spacing:0}
+.rtl .nav-item.active{box-shadow:inset -3px 0 var(--brand)}
+.rtl .nav-item:hover{transform:translateX(-2px)}
+.rtl .search-box span{left:auto;right:12px}.rtl .search-box input{padding-left:11px;padding-right:35px}
+.rtl .status-count,.rtl .break-value{text-align:start}
+.rtl .auth-card,.rtl .dialog{text-align:right}
+.rtl .sidebar-footer{direction:rtl}
+.rtl .branch-meta,.rtl .renewal-days{text-align:start}
+@media(max-width:1250px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.main-area{padding-left:25px;padding-right:25px}}
+@media(max-width:980px){.app-shell{grid-template-columns:1fr}.sidebar{position:fixed;left:0;top:0;width:270px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:15px 0 40px rgba(10,30,24,.2)}.sidebar.open{transform:translateX(0)}.sidebar-overlay.show{display:block;position:fixed;inset:0;background:rgba(14,34,28,.32);z-index:15}.rtl .sidebar{left:auto;right:0;transform:translateX(105%)}.rtl .sidebar.open{transform:translateX(0)}.mobile-menu{display:grid;place-items:center}.panel-grid,.lower-grid{grid-template-columns:1fr 1fr}.main-area{padding:0 23px 35px}}
+@media(max-width:720px){.topbar{height:70px;margin-bottom:23px}.topbar-right{gap:6px}.user-meta{display:none}.user-chip{padding:4px}.logout-btn{padding:0 9px}.page-heading{align-items:flex-start;flex-direction:column}.heading-actions{width:100%}.welcome-panel{align-items:flex-start;flex-direction:column;padding:22px}.welcome-actions{width:100%}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-grid,.lower-grid,.report-grid{grid-template-columns:1fr}.inline-stats{grid-template-columns:1fr 1fr 1fr}.main-area{padding-left:16px;padding-right:16px}}
+@media(max-width:480px){.crumb{font-size:9px}.topbar{gap:8px}.topbar-right{margin-left:auto}.language-btn{padding:0 9px;font-size:10px}.logout-btn{font-size:10px}.page-heading h1{font-size:25px}.welcome-copy h2{font-size:21px}.welcome-panel{min-height:0}.kpi{padding:13px}.kpi-label{font-size:9px}.kpi-value{font-size:22px}.kpi-note{font-size:9px}.panel{padding:15px}.table-panel{padding:0}.table-panel .panel-head{padding:15px 14px 0}.table-toolbar{padding:0 14px 13px}.inline-stats{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.dialog{padding:17px}.auth-card{grid-template-columns:1fr;min-height:0;max-width:440px}.auth-side{padding:18px 21px}.auth-side-copy{margin:23px 0 9px}.auth-side-copy h2{font-size:21px}.auth-side-copy p{display:none}.auth-foot{display:none}.auth-main{padding:25px 22px}.auth-brand img{width:41px;height:41px}.auth-side-copy .kicker{display:none}}
+
+.is-employee .admin-only{display:none!important}
+.field textarea{width:100%;min-height:70px;border:1px solid #dfe7e2;border-radius:10px;padding:9px 11px;color:#263830;font:inherit;font-size:12px;outline:none;resize:vertical}
+.field input[type=checkbox]{width:auto;height:auto}
+.check-row{display:flex;align-items:center;gap:9px;font-size:12px;color:#43524c;padding:6px 0}
+.check-row input{width:16px;height:16px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;border:1px solid #e3eae6;border-radius:10px;padding:10px 12px;max-height:210px;overflow:auto}
+.checks .check-row{padding:3px 0}
+.dialog-err{display:none;margin:12px 0 0;padding:10px 12px;border-radius:9px;background:#fff0ee;color:#a94740;font-size:11px}
+.dialog-err.show{display:block}
+.dialog-actions .spacer{flex:1}
+.btn.danger{background:#fff;color:var(--bad);border-color:#efcdca;box-shadow:none}.btn.danger:hover{background:var(--bad-bg);box-shadow:none}
+.btn.ghost{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);box-shadow:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:13px}
+.bcard{border:1px solid var(--line);border-radius:16px;background:#fff;padding:16px;cursor:pointer;box-shadow:var(--shadow-soft);transition:transform .15s,border-color .15s;text-align:start}
+.bcard:hover{transform:translateY(-2px);border-color:#bcd3cb}
+.bcard.archived{opacity:.62}
+.bcard h4{margin:0 0 3px;font-size:14px;color:#20312c}
+.bcard .sub{font-size:10px;color:var(--muted);min-height:15px}
+.bcard .nums{display:flex;gap:16px;margin-top:13px}
+.bcard .nums b{display:block;font-size:20px;letter-spacing:-.6px;color:#20312c}
+.bcard .nums span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.tag-arch{display:inline-block;margin-inline-start:6px;padding:2px 7px;border-radius:6px;background:var(--neutral-bg);color:var(--neutral);font-size:9px;font-weight:750;vertical-align:middle}
+.inv-chip{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:118px;padding:6px 10px;border-radius:10px;border:1px solid #e3eae6;background:#fbfdfb;color:#3c4d46;font-size:11px;text-align:start;font-weight:700}
+.inv-chip small{font-size:9px;font-weight:700}
+button.inv-chip:hover{border-color:#a8c5bb}
+.inv-chip.paid{background:var(--good-bg);border-color:#cfe8da}.inv-chip.paid small{color:var(--good)}
+.inv-chip.unpaid small{color:var(--neutral)}
+.inv-chip.soon{background:var(--warn-bg);border-color:#f0dcb4}.inv-chip.soon small{color:var(--warn)}
+.inv-chip.overdue{background:var(--bad-bg);border-color:#f1cfcb}.inv-chip.overdue small{color:var(--bad)}
+.inv-add{padding:6px 10px;border:1px dashed #cdd9d3;background:transparent;border-radius:10px;color:#7b8a84;font-size:10px;font-weight:700}
+.inv-add:hover{border-color:var(--teal);color:var(--teal)}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.type-pill{display:inline-flex;padding:3px 8px;border-radius:7px;font-size:10px;font-weight:750}
+.type-pill.internet{background:var(--teal-soft);color:var(--teal)}.type-pill.landline{background:#f0ecfb;color:#6b5aa8}
+.back-link{border:0;background:none;color:var(--teal);font-weight:750;font-size:11px;padding:0 0 8px}
+.mini-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.note-box{border:1px solid #dfe9e4;background:#f6faf8;border-radius:12px;padding:13px 15px;font-size:11px;color:#4c5e57;line-height:1.7;margin-bottom:15px}
+.note-box code{background:#e9f1ed;padding:1px 6px;border-radius:5px;font-size:10px;direction:ltr;unicode-bidi:embed}
+.note-box.warn{background:var(--warn-bg);border-color:#f0dcb4;color:#7d5518}
+.note-box.bad{background:var(--bad-bg);border-color:#f1cfcb;color:#8f3b37}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:12px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:650;color:#2a3c35}
+.hl td{background:#fff8d6!important}
+.switch-row{display:flex;align-items:center;gap:10px;font-size:12px}
+.nav-group{padding:14px 13px 6px;color:#86a19a;font-size:10px;font-weight:750;letter-spacing:1.8px;text-transform:uppercase}
+.err-cell{max-width:260px;white-space:normal;color:var(--bad);font-size:10px}
+.ltr{direction:ltr;unicode-bidi:embed;display:inline-block}
+@media(max-width:720px){.mini-kpis{grid-template-columns:1fr 1fr}.checks{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
+@media print{.sidebar,.topbar,.btn,.row-actions{display:none!important}}
+</style>
+</head>
+<body>
+<div class="auth-screen" id="authScreen" hidden>
+  <div class="auth-card">
+    <div class="auth-side"><div class="auth-brand"><img src="__KAMELIZER_LOGO__" alt="Kamelizer"><strong>kamelizer</strong></div>
+      <div class="auth-side-copy"><div class="kicker" data-i18n="welcomeKicker">WELCOME TO KAMELIZER</div><h2 data-i18n="authHeadline">Branches, lines and invoices in one place.</h2><p data-i18n="authText">Sign in to manage renewals and stay ahead of every due date.</p></div><div class="auth-foot">© Kamelizer · v2.0</div></div>
+    <form class="auth-main" id="authForm" onsubmit="return submitAuth(event)">
+      <h2 id="authTitle">Sign in</h2><p id="authSub"></p>
+      <div class="field" id="aEmailWrap" hidden><label data-i18n="email">Email</label><input id="aEmail" type="email" autocomplete="email"></div>
+      <div class="field"><label data-i18n="username">Username</label><input id="aUser" autocomplete="username" required></div>
+      <div class="field"><label data-i18n="password">Password</label><input id="aPass" type="password" autocomplete="current-password" required></div>
+      <div class="auth-error" id="authError"></div>
+      <button class="btn" type="submit" id="authBtn">Sign in</button>
+      <p class="auth-hint" id="authHint"></p>
+      <button class="language-btn" type="button" style="margin-top:12px;width:100%" onclick="toggleLang()" id="authLang">العربية</button>
+    </form>
+  </div>
+</div>
+
+<div class="app-shell" id="appShell" hidden>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><img src="__KAMELIZER_LOGO__" alt="Kamelizer logo"><div class="brand-copy"><strong>kamelizer</strong><span>network workspace</span></div></div>
+    <div class="nav-label" data-i18n="workspace">Workspace</div>
+    <nav class="nav-list" aria-label="Main navigation">
+      <button class="nav-item active" data-page="overview"><span class="nav-icon">▦</span><span data-i18n="navOverview">Overview</span></button>
+      <button class="nav-item" data-page="branches"><span class="nav-icon">⌂</span><span data-i18n="navBranches">Branches</span></button>
+      <button class="nav-item" data-page="lines"><span class="nav-icon">⌁</span><span data-i18n="navLines">Lines</span></button>
+      <button class="nav-item" data-page="invoices"><span class="nav-icon">▤</span><span data-i18n="navInvoices">Invoices</span></button>
+      <button class="nav-item" data-page="payments"><span class="nav-icon">◷</span><span data-i18n="navPayments">Payments</span></button>
+      <button class="nav-item" data-page="reports"><span class="nav-icon">◩</span><span data-i18n="navReports">Reports</span></button>
+      <div class="nav-group admin-only" data-i18n="navAdmin">Administration</div>
+      <button class="nav-item admin-only" data-page="users"><span class="nav-icon">♙</span><span data-i18n="navUsers">Users</span></button>
+      <button class="nav-item admin-only" data-page="alerts"><span class="nav-icon">◔</span><span data-i18n="navAlerts">Renewal alerts</span></button>
+      <button class="nav-item admin-only" data-page="recipients"><span class="nav-icon">✉</span><span data-i18n="navRecipients">Alert recipients</span></button>
+      <button class="nav-item admin-only" data-page="email"><span class="nav-icon">⚙</span><span data-i18n="navEmail">Email settings</span></button>
+      <button class="nav-item admin-only" data-page="history"><span class="nav-icon">≣</span><span data-i18n="navHistory">Notification history</span></button>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-note"><div class="workspace-note-top"><span class="live-dot"></span><span data-i18n="workspaceReady">Workspace ready</span></div><small id="roleNote"></small></div>
+    <div class="sidebar-footer"><span>© Kamelizer</span><span>v2.0</span></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"><button class="mobile-menu" type="button" id="menuToggle" aria-label="Menu">☰</button><div class="crumb" id="crumb"></div></div>
+      <div class="topbar-right">
+        <button class="language-btn" id="languageToggle" type="button" onclick="toggleLang()">العربية</button>
+        <div class="user-chip"><span class="avatar" id="userAvatar">K</span><span class="user-meta"><strong id="userName">User</strong><small id="userRole"></small></span></div>
+        <button class="logout-btn" type="button" onclick="logout()" data-i18n="signOut">Sign out</button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+<div class="modal" id="modal"><div class="dialog" id="dialog"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={branches:[],lines:[],invoices:[],payments:[],today:''},me=null,lang='en',page='overview',arg=null,flash=null,showArchived=false;
+try{lang=localStorage.getItem('kz_lang')||'en'}catch(e){}
+const T={};function D(k,en,ar){T[k]={en,ar}}
+const t=k=>(T[k]&&(T[k][lang]||T[k].en))||k;
+/* ---------- dictionary ---------- */
+D('welcomeKicker','WELCOME TO KAMELIZER','مرحباً بك في كاميليزر');D('authHeadline','Branches, lines and invoices in one place.','الفروع والخطوط والفواتير في مكان واحد.');D('authText','Sign in to manage renewals and stay ahead of every due date.','سجّل الدخول لإدارة التجديدات ومتابعة كل موعد استحقاق.');
+D('email','Email','البريد الإلكتروني');D('username','Username','اسم المستخدم');D('password','Password','كلمة المرور');D('signIn','Sign in','تسجيل الدخول');D('signOut','Sign out','تسجيل الخروج');
+D('setupTitle','Create the Super Admin','إنشاء حساب Super Admin');D('setupSub','First run on this trusted local copy.','أول تشغيل على هذه النسخة المحلية الموثوقة.');D('create','Create account','إنشاء الحساب');
+D('workspace','WORKSPACE','مساحة العمل');D('navOverview','Overview','نظرة عامة');D('navBranches','Branches','الفروع');D('navLines','Lines','الخطوط');D('navInvoices','Invoices','الفواتير');D('navPayments','Payments','المدفوعات');D('navReports','Reports','التقارير');
+D('navAdmin','ADMINISTRATION','الإدارة');D('navUsers','Users','المستخدمون');D('navAlerts','Renewal alerts','تنبيهات التجديد');D('navRecipients','Alert recipients','مستلمو التنبيهات');D('navEmail','Email settings','إعدادات البريد');D('navHistory','Notification history','سجل التنبيهات');
+D('workspaceReady','Workspace ready','مساحة العمل جاهزة');D('roleAdmin','Super Admin','Super Admin');D('roleEmployee','Employee','Employee');D('noteAdmin','Full control','تحكم كامل');D('noteEmp','View only','مشاهدة فقط');
+D('save','Save','حفظ');D('cancel','Cancel','إلغاء');D('close','Close','إغلاق');D('edit','Edit','تعديل');D('delete','Delete','حذف');D('archive','Archive','أرشفة');D('restore','Restore','استعادة');D('add','Add','إضافة');D('confirm','Confirm','تأكيد');D('back','← Back','→ رجوع');D('yes','Yes','نعم');D('actions','Actions','الإجراءات');D('none','—','—');
+D('saved','Saved.','تم الحفظ.');D('deleted','Deleted.','تم الحذف.');D('showArchived','Show archived','إظهار المؤرشف');D('archivedTag','Archived','مؤرشف');D('egp','EGP','ج.م');D('loading','Loading…','جارٍ التحميل…');
+D('search','Search…','بحث…');D('allBranches','All branches','كل الفروع');D('allProviders','All providers','كل المزودين');D('allStatuses','All statuses','كل الحالات');D('allTypes','All types','كل الأنواع');D('exportCsv','Export CSV','تصدير CSV');
+D('branch','Branch','الفرع');D('line','Line','الخط');D('number','Number','الرقم');D('provider','Provider','المزود');D('connType','Connection type','نوع الاتصال');D('quota','Quota','الباقة');D('status','Status','الحالة');D('notes','Notes','ملاحظات');D('lineName','Line name','اسم الخط');D('lineNumber','Line number / ID','رقم الخط');
+D('open','Open','يعمل');D('suspended','Suspended','موقوف');D('closed','Closed','مغلق');D('notSet','Not set','غير محدد');
+D('internet','Internet','إنترنت');D('landline','Landline','أرضي');D('invType','Invoice type','نوع الفاتورة');D('amount','Amount','المبلغ');D('dueDate','Renewal / due date','تاريخ التجديد / الاستحقاق');D('payStatus','Payment status','حالة الدفع');D('paid','Paid','مدفوعة');D('unpaid','Unpaid','غير مدفوعة');D('overdue','Overdue','متأخرة');D('dueSoon','Due soon','قريباً');
+D('addInvoice','+ Add','+ إضافة');D('markPaid','Mark paid','تحديد كمدفوعة');D('markUnpaid','Mark unpaid','تحديد كغير مدفوعة');D('renewCycle','Start next cycle (+1 month)','بدء الدورة التالية (+شهر)');D('recordPay','Also record this as a payment','سجّل أيضاً كدفعة في المدفوعات');
+D('today','Today','اليوم');D('daysLeft','{n} days left','متبقي {n} يوم');D('dayLeft','1 day left','متبقي يوم واحد');D('daysAgo','{n} days overdue','متأخرة {n} يوم');
+D('date','Date','التاريخ');D('description','Description','الوصف');
+/* overview */
+D('ovTitle','Your network, under control.','شبكتك تحت السيطرة.');D('ovSub','Every branch, line and renewal at a glance.','كل فرع وخط وتجديد في نظرة واحدة.');
+D('kBranches','Branches','الفروع');D('kLines','Lines','الخطوط');D('kUnpaid','Unpaid invoices','فواتير غير مدفوعة');D('kSoon','Due in 7 days','تستحق خلال 7 أيام');D('kOverdue','Overdue','متأخرة');
+D('upcoming','Upcoming renewals','التجديدات القادمة');D('upcomingSub','Unpaid invoices due within 30 days (and overdue)','الفواتير غير المدفوعة خلال 30 يوماً (والمتأخرة)');D('noUpcoming','No renewals due in the next 30 days.','لا توجد تجديدات خلال 30 يوماً.');
+D('branchOverview','Branches','الفروع');D('linesCount','{n} lines','{n} خط');D('recentPay','Recent payments','آخر المدفوعات');
+/* branches */
+D('brTitle','Branches','الفروع');D('brSub','Each branch has its own page with its lines, invoices and renewal dates.','لكل فرع صفحة خاصة بخطوطه وفواتيره ومواعيد تجديده.');D('addBranch','Add branch','إضافة فرع');D('editBranch','Edit branch','تعديل الفرع');
+D('branchName','Branch name','اسم الفرع');D('address','Address','العنوان');D('contactName','Contact person','الشخص المسؤول');D('contactPhone','Contact phone','هاتف التواصل');
+D('invoicesCount','Invoices','الفواتير');D('nextRenewal','Next renewal','التجديد القادم');D('noBranches','No branches yet.','لا توجد فروع بعد.');
+D('delBranchTitle','Delete branch','حذف الفرع');D('delBranchMsg','Deleting “{name}” permanently removes its {l} line(s), {i} invoice(s) and their payment records. Alerts for them stop. This cannot be undone. Consider Archive instead.','حذف «{name}» سيمسح نهائياً {l} خط و{i} فاتورة وسجلات دفعها، وتتوقف التنبيهات الخاصة بها. لا يمكن التراجع. فكّر في الأرشفة بدلاً من الحذف.');
+D('archBranchTitle','Archive branch','أرشفة الفرع');D('archBranchMsg','“{name}” will be hidden and its invoices will no longer trigger alerts. You can restore it later.','سيتم إخفاء «{name}» وتتوقف تنبيهات فواتيره. يمكنك استعادته لاحقاً.');
+D('brLines','Internet lines','خطوط الإنترنت');D('brLinesSub','Lines of this branch with their independent Internet and Landline invoices.','خطوط الفرع مع فاتورة الإنترنت وفاتورة الأرضي بشكل مستقل.');D('addLine','Add line','إضافة خط');D('editLine','Edit line','تعديل الخط');D('noLines','No lines found.','لا توجد خطوط.');
+D('delLineTitle','Delete line','حذف الخط');D('delLineMsg','Deleting this line also deletes its invoices and payment records. This cannot be undone. Consider Archive instead.','حذف الخط يحذف فواتيره وسجلات دفعه أيضاً. لا يمكن التراجع. فكّر في الأرشفة.');
+D('archLineTitle','Archive line','أرشفة الخط');D('archLineMsg','The line will be hidden and its invoices will stop triggering alerts.','سيتم إخفاء الخط وتتوقف تنبيهات فواتيره.');
+D('invFor','Invoice','فاتورة');D('delInvTitle','Delete invoice','حذف الفاتورة');D('delInvMsg','Delete this invoice? The other invoice on the same line is not affected.','حذف هذه الفاتورة؟ الفاتورة الأخرى على نفس الخط لن تتأثر.');
+D('invTitle','Invoices','الفواتير');D('invSub','Internet and Landline invoices are managed separately, each with its own amount, renewal date and payment status.','فواتير الإنترنت والأرضي تُدار بشكل منفصل، لكل منها مبلغ وموعد تجديد وحالة دفع مستقلة.');
+D('linesTitle','Lines','الخطوط');D('linesSub','All lines across all branches.','كل الخطوط في كل الفروع.');D('payTitle','Payments','المدفوعات');D('paySub','Recorded payments and totals.','الدفعات المسجلة والإجماليات.');D('recordPayment','Record payment','تسجيل دفعة');D('paidThisMonth','Paid this month','المدفوع هذا الشهر');D('paidAllTime','Paid all time','إجمالي المدفوع');
+D('repTitle','Reports','التقارير');D('services','Line services','خدمات الخط');D('servicesHint','Choose what this number has. Each service gets its own invoice with its own amount and renewal date.','اختر ما يوجد على هذا الرقم. لكل خدمة فاتورة مستقلة بمبلغها وتاريخ تجديدها.');D('svcInternet','Internet only','إنترنت فقط');D('svcBoth','Internet + Landline','إنترنت + أرضي');D('svcLandline','Landline only','أرضي فقط');D('intAmount','Internet amount','مبلغ الإنترنت');D('intDue','Internet renewal date','تاريخ تجديد الإنترنت');D('landAmount','Landline amount','مبلغ الأرضي');D('landDue','Landline renewal date','تاريخ تجديد الأرضي');D('svcRemoveMsg','The invoice of the service you removed will be deleted. Continue?','سيتم حذف فاتورة الخدمة التي أزلتها. هل تريد المتابعة؟');D('repSub','Totals of all invoices by branch, provider and month.','إجماليات كل الفواتير حسب الفرع والمزود والشهر.');D('repGrand','Total – all branches','إجمالي كل الفروع');D('repGrandSub','All Internet + Landline invoices','كل فواتير الإنترنت + الأرضي');D('repAvg','Average per line','متوسط الخط');D('repPayRec','Payments recorded','المدفوعات المسجلة');D('repShare','Share','النسبة');D('repBranchDet','Branch details','تفاصيل الفروع');D('repBranchDetSub','Lines, invoices and amounts per branch.','الخطوط والفواتير والمبالغ لكل فرع.');D('repProvDet','Provider details','تفاصيل المزودين');D('repMonthly','Due by month','المستحق حسب الشهر');D('repMonthlySub','Invoices grouped by renewal / due month.','الفواتير مجمّعة حسب شهر التجديد / الاستحقاق.');D('repMonth','Month','الشهر');D('repNoDate','No date','بدون تاريخ');D('exportRep','Export report','تصدير التقرير');D('repBranch','Invoice totals by branch','إجمالي الفواتير حسب الفرع');D('repProv','Invoice totals by provider','إجمالي الفواتير حسب المزود');D('totalInv','Total','الإجمالي');D('exportInv','Export invoices','تصدير الفواتير');D('exportPay','Export payments','تصدير المدفوعات');
+/* users */
+D('usTitle','Users','المستخدمون');D('usSub','Accounts, emails and roles. Employees are view-only; only Super Admins can change data.','الحسابات والبريد والصلاحيات. الموظف مشاهدة فقط؛ التعديل لـ Super Admin فقط.');D('addEmployee','Add user','إضافة مستخدم');D('editUser','Edit user','تعديل المستخدم');
+D('role','Role','الدور');D('accStatus','Account status','حالة الحساب');D('active','Active','نشط');D('disabled','Disabled','معطّل');D('changePw','Change password','تغيير كلمة المرور');D('newPw','New password (min 10 characters)','كلمة المرور الجديدة (10 أحرف على الأقل)');D('pwMin','Password (min 10 characters)','كلمة المرور (10 أحرف على الأقل)');
+D('disable','Disable','تعطيل');D('enable','Enable','تفعيل');D('delUserTitle','Delete user','حذف المستخدم');D('delUserMsg','Delete “{name}” permanently? Their alert-recipient entry is removed too.','حذف «{name}» نهائياً؟ سيتم أيضاً حذف إدخاله كمستلم تنبيهات.');D('noEmail','no email','بدون بريد');D('created','Created','تاريخ الإنشاء');
+/* alerts */
+D('alTitle','Renewal alerts','تنبيهات التجديد');D('alSub','Emails are sent automatically before an invoice renews — no one needs to open the dashboard.','يُرسل البريد تلقائياً قبل موعد تجديد الفاتورة — دون الحاجة لفتح الداشبورد.');
+D('alEnabled','Send renewal alerts','تفعيل إرسال التنبيهات');D('alDays','Days before renewal','عدد الأيام قبل التجديد');D('alDaysHint','One number (5) or several (5,2,1). One email per invoice, recipient and window; never repeated.','رقم واحد (5) أو عدة أرقام (5,2,1). رسالة واحدة لكل فاتورة ومستلم وفترة، دون تكرار.');
+D('alHour','Daily check hour (Cairo time, 0–23)','ساعة الفحص اليومي (بتوقيت القاهرة، 0–23)');D('alUrl','Dashboard URL (for the link in emails)','رابط الداشبورد (للرابط داخل الرسائل)');D('alLast','Last automatic check','آخر فحص تلقائي');
+D('preview','Preview what would be sent now','معاينة ما سيُرسل الآن');D('runNow','Run check now','تشغيل الفحص الآن');D('nothingPending','Nothing to send right now.','لا يوجد ما يُرسل الآن.');D('pendingN','{n} alert(s) would be sent:','سيتم إرسال {n} تنبيه:');D('runResult','Check finished — sent: {s}, failed: {f}.','انتهى الفحص — أُرسل: {s}، فشل: {f}.');
+D('alRules','How it works','طريقة العمل');D('alRulesTxt','The system checks every day. An invoice that is Unpaid and inside the window triggers an email to every enabled recipient assigned to its branch. Marking the invoice Paid, or changing its renewal date, re-evaluates it immediately.','يفحص النظام يومياً. الفاتورة غير المدفوعة داخل الفترة تُرسل بريداً لكل مستلم مفعّل مرتبط بفرعها. تغيير الحالة إلى مدفوعة أو تعديل موعد التجديد يعيد التقييم فوراً.');
+/* recipients */
+D('rcTitle','Alert recipients','مستلمو التنبيهات');D('rcSub','Choose who receives alerts and for which branches. Receiving alerts never changes a user’s permissions.','اختر من يستقبل التنبيهات ومن أي الفروع. استقبال التنبيهات لا يغيّر صلاحيات المستخدم.');
+D('addRecipient','Add recipient','إضافة مستلم');D('editRecipient','Edit recipient','تعديل المستلم');D('rcSource','Recipient type','نوع المستلم');D('rcUser','Existing user','مستخدم موجود');D('rcExternal','External email','بريد خارجي');D('rcPickUser','User','المستخدم');D('rcName','Display name','الاسم');D('rcEnabled','Receiving alerts','استقبال التنبيهات');
+D('rcBranches','Branches this recipient is alerted about','الفروع التي يستقبل عنها التنبيهات');D('selectAll','Select all','تحديد الكل');D('rcNone','No recipients yet — nobody will receive alerts.','لا يوجد مستلمون — لن يصل أي تنبيه لأحد.');D('rcNoBranch','no branches','بدون فروع');D('delRcTitle','Remove recipient','حذف المستلم');D('delRcMsg','Remove “{name}” from alert recipients? The user account (if any) is not deleted.','حذف «{name}» من مستلمي التنبيهات؟ حساب المستخدم (إن وُجد) لن يُحذف.');D('rcOn','On','مفعّل');D('rcOff','Off','متوقف');D('rcUserNoEmail','(no email)','(بدون بريد)');
+/* email */
+D('emTitle','Email settings','إعدادات البريد');D('emSub','Alerts are sent from a dedicated company mailbox through Google Workspace.','تُرسل التنبيهات من صندوق بريد مخصص للشركة عبر Google Workspace.');
+D('smtpHost','SMTP host','خادم SMTP');D('smtpPort','Port','المنفذ');D('smtpSec','Security','التشفير');D('smtpUser','Login mailbox (leave empty for IP-allowlisted relay)','صندوق الدخول (اتركه فارغاً عند استخدام Relay بالـIP)');D('mailFrom','Sender address (From)','عنوان المُرسِل (From)');D('mailFromName','Sender name','اسم المُرسِل');
+D('pwStatus','SMTP password','كلمة مرور SMTP');D('pwSet','Set (from server environment)','مضبوطة (من متغيرات بيئة السيرفر)');D('pwNotSet','Not set — add it on the server (see below)','غير مضبوطة — أضفها على السيرفر (انظر أدناه)');
+D('emSecret','The SMTP password is never stored in the code or the database. Set it on the server as <code>KAMELIZER_SMTP_PASSWORD</code> (e.g. a Google App Password for the alerts mailbox, or none when using SMTP Relay by IP), then restart the service.','كلمة مرور SMTP لا تُحفظ في الكود ولا في قاعدة البيانات. اضبطها على السيرفر في <code>KAMELIZER_SMTP_PASSWORD</code> (مثل App Password لصندوق التنبيهات، أو بدونها عند استخدام SMTP Relay بالـIP) ثم أعد تشغيل الخدمة.');
+D('testTo','Send test email to','إرسال بريد تجريبي إلى');D('sendTest','Send test','إرسال تجريبي');D('testOk','Test email sent.','تم إرسال البريد التجريبي.');
+/* history */
+D('hiTitle','Notification history','سجل التنبيهات');D('hiSub','Every email attempt, with its result.','كل محاولة إرسال ونتيجتها.');D('when','When','الوقت');D('recipient','Recipient','المستلم');D('result','Result','النتيجة');D('sent','Sent','أُرسل');D('failed','Failed','فشل');D('retry','Retry','إعادة المحاولة');D('error','Error','الخطأ');D('windowD','Window','الفترة');D('noHistory','No notifications yet.','لا توجد تنبيهات بعد.');D('testKind','test','تجريبي');D('retryOk','Delivered on retry.','تم الإرسال عند إعادة المحاولة.');
+D('backupBtn','Download backup','تنزيل نسخة احتياطية');D('lineAdded','Line created.','تم إنشاء الخط.');
+D('roleChangeNote','Employee = view only. Super Admin = full control.','Employee = مشاهدة فقط. Super Admin = تحكم كامل.');D('typeToConfirm','Confirm','تأكيد');
+D('noData','No data','لا توجد بيانات');D('provUnknown','Unknown','غير محدد');
+/* ---------- core helpers ---------- */
+const isAdmin=()=>me&&me.role==='super_admin';
+async function api(path,body){
+  const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const r=await fetch(path,o);let d={};try{d=await r.json()}catch(e){}
+  if(r.status===401&&path!=='/api/login'){showAuth();throw new Error(d.error||'Signed out')}
+  if(!r.ok)throw new Error(d.error||('Error '+r.status));return d}
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3200)}
+const fmtDate=s=>{if(!s)return '—';const d=new Date(s+'T00:00:00');return isNaN(d)?esc(s):d.toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short',year:'numeric'})};
+const fmtMoney=n=>{n=Number(n||0);return n.toLocaleString(lang==='ar'?'ar-EG':'en-US',{maximumFractionDigits:2})+' '+t('egp')};
+const daysUntil=s=>s?Math.round((Date.parse(s)-Date.parse(S.today))/864e5):null;
+const fmtTs=s=>s?esc(String(s).slice(0,16)):'—';
+const typeLabel=x=>t(x);
+const typePill=x=>`<span class="type-pill ${x}">${esc(typeLabel(x))}</span>`;
+function dueText(d){if(d===null)return '';if(d<0)return t('daysAgo').replace('{n}',-d);if(d===0)return t('today');if(d===1)return t('dayLeft');return t('daysLeft').replace('{n}',d)}
+const invMap=()=>{const m={};S.invoices.forEach(i=>{(m[i.line_id]=m[i.line_id]||{})[i.invoice_type]=i});return m};
+const lineById=id=>S.lines.find(l=>l.id===id);const branchById=id=>S.branches.find(b=>b.id===id);
+function invState(i){if(i.status==='paid')return 'paid';const d=daysUntil(i.due_date);if(d!==null&&d<0)return 'overdue';if(d!==null&&d<=7)return 'soon';return 'unpaid'}
+function invChip(i,lineId,type){
+  if(!i)return isAdmin()?`<button class="inv-add" onclick="openInvoice(${lineId},'${type}')">${t('addInvoice')}</button>`:'<span style="color:#aab4af">—</span>';
+  const st=invState(i);const lab=st==='paid'?t('paid'):st==='overdue'?t('overdue'):st==='soon'?t('dueSoon'):t('unpaid');
+  const inner=`${esc(fmtMoney(i.amount))} · ${fmtDate(i.due_date)}<small>${lab}${i.status!=='paid'&&i.due_date?' · '+esc(dueText(daysUntil(i.due_date))):''}</small>`;
+  return isAdmin()?`<button class="inv-chip ${st}" onclick="openInvoice(${lineId},'${type}')">${inner}</button>`:`<span class="inv-chip ${st}">${inner}</span>`}
+const activeBranches=()=>S.branches.filter(b=>!b.archived_at);
+const visBranches=()=>showArchived?S.branches:activeBranches();
+const lineVisible=l=>{const b=branchById(l.branch_id);return showArchived||(!l.archived_at&&b&&!b.archived_at)};
+function csvCell(v){v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}
+function downloadCsv(name,rows){const blob=new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+/* ---------- modal form builder ---------- */
+function openModal({title,sub,fields=[],saveLabel,onSave,extra=[],noSave=false,body}){
+  const vals={};const dlg=$('dialog');
+  const fh=f=>{if(f.type==='html')return `<div class="field full">${f.html}</div>`;
+    const id='f_'+f.k,v=f.value??'',req=f.required?' required':'',ro=f.disabled?' disabled':'';let inp='';
+    if(f.type==='select')inp=`<select id="${id}"${ro}>${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+    else if(f.type==='textarea')inp=`<textarea id="${id}"${ro}>${esc(v)}</textarea>`;
+    else if(f.type==='checkbox')return `<div class="field full" data-k="${f.k}"><label class="check-row"><input type="checkbox" id="${id}"${v?' checked':''}${ro}> ${esc(f.label)}</label>${f.hint?`<div class="field-hint">${f.hint}</div>`:''}</div>`;
+    else if(f.type==='branches')inp=`<label class="check-row"><input type="checkbox" id="${id}_all"> <b>${t('selectAll')}</b></label><div class="checks" id="${id}">${f.opts.map(([a,b])=>`<label class="check-row"><input type="checkbox" value="${a}"${(v||[]).includes(a)?' checked':''}> ${esc(b)}</label>`).join('')}</div>`;
+    else inp=`<input id="${id}" type="${f.type||'text'}" value="${esc(v)}"${req}${ro}${f.type==='password'?' autocomplete="new-password"':''}${f.step?` step="${f.step}"`:''}>`;
+    return `<div class="field${f.full?' full':''}" data-k="${f.k}"><label>${esc(f.label)}</label>${inp}${f.hint?`<div class="field-hint">${f.hint}</div>`:''}</div>`};
+  dlg.innerHTML=`<div class="dialog-head"><div><h2>${esc(title)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</div><button class="close-btn" type="button" onclick="closeModal()">×</button></div>
+  <form id="mform" novalidate>${body?body:''}<div class="form-grid">${fields.map(fh).join('')}</div><div class="dialog-err" id="merr"></div>
+  <div class="dialog-actions">${extra.map((x,i)=>`<button type="button" class="btn small ${x.cls||'secondary'}" data-x="${i}">${esc(x.label)}</button>`).join('')}<span class="spacer"></span><button type="button" class="btn secondary" onclick="closeModal()">${t(noSave?'close':'cancel')}</button>${noSave?'':`<button type="submit" class="btn" id="msave">${esc(saveLabel||t('save'))}</button>`}</div></form>`;
+  const read=()=>{const o={};fields.forEach(f=>{if(f.type==='html')return;const el=$('f_'+f.k);if(!el)return;
+    o[f.k]=f.type==='checkbox'?el.checked:f.type==='branches'?[...el.querySelectorAll('input:checked')].map(x=>+x.value):el.value});return o};
+  const showIf=()=>{const o=read();fields.forEach(f=>{if(!f.showIf)return;const w=dlg.querySelector(`[data-k="${f.k}"]`);if(w)w.hidden=!f.showIf(o)})};
+  dlg.querySelectorAll('input,select').forEach(e=>e.addEventListener('change',showIf));showIf();
+  fields.filter(f=>f.type==='branches').forEach(f=>{const all=$('f_'+f.k+'_all');all.onchange=()=>$('f_'+f.k).querySelectorAll('input').forEach(x=>x.checked=all.checked)});
+  const err=m=>{if(!m)return;const e=$('merr');e.textContent=m;e.classList.add('show')};
+  const run=async fn=>{try{$('merr').classList.remove('show');await fn(read());closeModal()}catch(e){err(e.message)}};
+  $('mform').onsubmit=ev=>{ev.preventDefault();if(onSave)run(onSave)};
+  extra.forEach((x,i)=>dlg.querySelector(`[data-x="${i}"]`).onclick=()=>run(x.fn));
+  $('modal').classList.add('show');const first=dlg.querySelector('input:not([type=checkbox]),select');if(first&&!first.disabled)first.focus()}
+function closeModal(){$('modal').classList.remove('show')}
+function confirmBox(title,msg,okLabel,danger=true){return new Promise(res=>{openModal({title,fields:[{type:'html',html:`<div class="note-box ${danger?'bad':''}" style="margin:0">${esc(msg)}</div>`}],saveLabel:okLabel||t('confirm'),onSave:async()=>{res(true)}});
+  const m=$('modal');const obs=new MutationObserver(()=>{if(!m.classList.contains('show')){obs.disconnect();setTimeout(()=>res(false),0)}});obs.observe(m,{attributes:true,attributeFilter:['class']})})}
+/* ---------- auth & shell ---------- */
+let setupMode=false;
+function showAuth(setup){setupMode=!!setup;$('appShell').hidden=true;$('authScreen').hidden=false;$('aEmailWrap').hidden=!setup;
+  $('authTitle').textContent=setup?t('setupTitle'):t('signIn');$('authSub').textContent=setup?t('setupSub'):'';$('authBtn').textContent=setup?t('create'):t('signIn');
+  $('aPass').autocomplete=setup?'new-password':'current-password';$('aEmail').required=!!setup;$('authLang').textContent=lang==='ar'?'English':'العربية';$('authError').style.display='none'}
+async function submitAuth(ev){ev.preventDefault();const e=$('authError');e.style.display='none';
+  try{const body={username:$('aUser').value,password:$('aPass').value};if(setupMode)body.email=$('aEmail').value;
+    await api(setupMode?'/api/setup':'/api/login',body);$('aPass').value='';await boot()}catch(x){e.textContent=x.message;e.style.display='block'}return false}
+async function logout(){try{await api('/api/logout',{})}catch(e){}me=null;showAuth()}
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('rtl',lang==='ar');
+  $('languageToggle').textContent=lang==='ar'?'English':'العربية';document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
+function toggleLang(){lang=lang==='ar'?'en':'ar';try{localStorage.setItem('kz_lang',lang)}catch(e){}applyLang();if(me){render()}else showAuth(setupMode)}
+async function boot(){
+  const s=await api('/api/session');
+  if(s.setup_required){applyLang();return showAuth(true)}
+  if(!s.authenticated){applyLang();return showAuth(false)}
+  me=s.user;document.body.classList.toggle('is-employee',!isAdmin());$('authScreen').hidden=true;$('appShell').hidden=false;applyLang();
+  $('userName').textContent=me.username;$('userAvatar').textContent=me.username.slice(0,2).toUpperCase();
+  await loadData();routeFromHash()}
+async function loadData(){S=await api('/api/data')}
+function setUserChips(){$('userRole').textContent=t(isAdmin()?'roleAdmin':'roleEmployee');$('roleNote').textContent=t(isAdmin()?'noteAdmin':'noteEmp')}
+const TITLES={overview:'navOverview',branches:'navBranches',branch:'navBranches',lines:'navLines',invoices:'navInvoices',payments:'navPayments',reports:'navReports',users:'navUsers',alerts:'navAlerts',recipients:'navRecipients',email:'navEmail',history:'navHistory'};
+const ADMIN_PAGES=['users','alerts','recipients','email','history'];
+function navigate(p,a){if(ADMIN_PAGES.includes(p)&&!isAdmin())p='overview';page=p;arg=a??null;
+  location.hash=p==='branch'?'branch-'+a:(p==='overview'?'':p);flash=null;render();$('sidebar').classList.remove('open');$('sidebarOverlay').classList.remove('show');window.scrollTo(0,0)}
+function routeFromHash(){const h=location.hash.replace('#','');let m;
+  if(m=h.match(/^branch-(\d+)$/)){page='branch';arg=+m[1]}
+  else if(m=h.match(/^line-(\d+)$/)){const l=lineById(+m[1]);if(l){page='branch';arg=l.branch_id;flash=l.id}else page='overview'}
+  else if(h&&TITLES[h]&&h!=='branch'){page=h;arg=null}else{page='overview';arg=null}
+  if(ADMIN_PAGES.includes(page)&&!isAdmin())page='overview';render()}
+window.addEventListener('hashchange',()=>{if(me)routeFromHash()});
+async function render(){setUserChips();
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='branch'?'branches':page)));
+  $('crumb').textContent='KAMELIZER / '+t(TITLES[page]||'navOverview').toUpperCase();
+  const R={overview:pOverview,branches:pBranches,branch:pBranch,lines:pLines,invoices:pInvoices,payments:pPayments,reports:pReports,users:pUsers,alerts:pAlerts,recipients:pRecipients,email:pEmail,history:pHistory}[page]||pOverview;
+  try{await R()}catch(e){$('content').innerHTML=`<div class="note-box bad">${esc(e.message)}</div>`}}
+async function reload(){await loadData();await render()}
+const head=(eyebrow,title,sub,actions='')=>`<div class="page-heading"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1><p>${esc(sub||'')}</p></div><div class="heading-actions">${actions}</div></div>`;
+const addBtn=(label,fn)=>`<button class="btn admin-only" type="button" onclick="${fn}"><span class="btn-icon">＋</span><span>${esc(label)}</span></button>`;
+const archToggle=()=>`<label class="check-row" style="padding:0"><input type="checkbox" ${showArchived?'checked':''} onchange="showArchived=this.checked;render()"> ${t('showArchived')}</label>`;
+const statusKey=s=>({Open:'open',Suspended:'suspended',Closed:'closed'}[s]||'review');
+const lineStatusPill=s=>`<span class="status-pill ${statusKey(s)}">${esc(t({Open:'open',Suspended:'suspended',Closed:'closed'}[s]||'notSet'))}</span>`;
+
+/* ---------- overview ---------- */
+function pOverview(){
+  const ab=activeBranches(),ls=S.lines.filter(lineVisible).filter(l=>!l.archived_at&&!branchById(l.branch_id).archived_at);
+  const liveIds=new Set(ls.map(l=>l.id));const inv=S.invoices.filter(i=>liveIds.has(i.line_id));
+  const unpaid=inv.filter(i=>i.status!=='paid'),od=unpaid.filter(i=>i.due_date&&daysUntil(i.due_date)<0),soon=unpaid.filter(i=>i.due_date&&daysUntil(i.due_date)>=0&&daysUntil(i.due_date)<=7);
+  const up=unpaid.filter(i=>i.due_date&&daysUntil(i.due_date)<=30).sort((a,b)=>a.due_date.localeCompare(b.due_date));
+  const kp=(l,v,n)=>`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${l}</span></div><div class="kpi-value">${v}</div><div class="kpi-note">${n||''}</div></article>`;
+  const ren=up.length?up.slice(0,12).map(i=>{const l=lineById(i.line_id),d=daysUntil(i.due_date);return `<div class="renewal-item" style="cursor:pointer" onclick="navigate('branch',${l.branch_id})"><div class="renewal-main"><div><div class="branch-name">${esc(l.branch)} · <span class="ltr">${esc(l.line_number||l.line_name)}</span></div><div class="branch-meta">${typePill(i.invoice_type)} ${esc(fmtMoney(i.amount))}</div></div></div><div class="renewal-date">${fmtDate(i.due_date)}<span class="renewal-days" style="${d<0?'color:var(--bad)':''}">${esc(dueText(d))}</span></div></div>`}).join(''):`<div class="empty-state">${t('noUpcoming')}</div>`;
+  const brs=ab.map(b=>`<div class="branch-item" style="cursor:pointer" onclick="navigate('branch',${b.id})"><div class="branch-item-main"><span class="branch-avatar">${esc(b.name.slice(0,2).toUpperCase())}</span><div class="branch-name">${esc(b.name)}</div></div><span class="branch-count">${t('linesCount').replace('{n}',ls.filter(l=>l.branch_id===b.id).length)}</span></div>`).join('');
+  const rec=S.payments.slice(0,6).map(p=>`<tr><td>${fmtDate(p.paid_date)}</td><td>${esc(p.branch)}</td><td><span class="ltr">${esc(p.line_number||p.line_name)}</span></td><td>${esc(p.description)}</td><td><strong>${esc(fmtMoney(p.amount))}</strong></td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('ovTitle'),t('ovSub'),addBtn(t('addBranch'),'openBranchForm()'))+
+   `<div class="kpi-grid">${kp(t('kBranches'),ab.length)}${kp(t('kLines'),ls.length)}${kp(t('kUnpaid'),unpaid.length,esc(fmtMoney(unpaid.reduce((a,i)=>a+i.amount,0))))}${kp(t('kSoon'),soon.length)}${kp(t('kOverdue'),`<span style="color:${od.length?'var(--bad)':'inherit'}">${od.length}</span>`)}</div>
+   <div class="report-grid"><section class="panel"><div class="panel-head"><div><h3>${t('upcoming')}</h3><p>${t('upcomingSub')}</p></div></div><div class="renewal-list">${ren}</div></section>
+   <section class="panel"><div class="panel-head"><div><h3>${t('branchOverview')}</h3></div><button class="panel-link" onclick="navigate('branches')">→</button></div><div class="branch-list">${brs||`<div class="empty-state">${t('noBranches')}</div>`}</div></section></div>
+   <section class="panel table-panel" style="margin-top:15px"><div class="panel-head"><div><h3>${t('recentPay')}</h3></div></div><div class="table-scroll"><table style="min-width:600px"><thead><tr><th>${t('date')}</th><th>${t('branch')}</th><th>${t('line')}</th><th>${t('description')}</th><th>${t('amount')}</th></tr></thead><tbody>${rec||`<tr><td colspan="5" class="table-empty">${t('noData')}</td></tr>`}</tbody></table></div></section>`}
+
+/* ---------- branches ---------- */
+function pBranches(){
+  const m=invMap();
+  const cards=visBranches().map(b=>{const ls=S.lines.filter(l=>l.branch_id===b.id&&(showArchived||!l.archived_at));const ids=new Set(ls.map(l=>l.id));const iv=S.invoices.filter(i=>ids.has(i.line_id));
+    const nxt=iv.filter(i=>i.status!=='paid'&&i.due_date).map(i=>i.due_date).sort()[0];
+    return `<div class="bcard ${b.archived_at?'archived':''}" onclick="navigate('branch',${b.id})"><h4>${esc(b.name)}${b.archived_at?`<span class="tag-arch">${t('archivedTag')}</span>`:''}</h4><div class="sub">${esc(b.address||'')}</div>
+    <div class="nums"><div><b>${ls.length}</b><span>${t('kLines')}</span></div><div><b>${iv.length}</b><span>${t('invoicesCount')}</span></div><div><b style="font-size:13px;line-height:26px">${nxt?fmtDate(nxt):'—'}</b><span>${t('nextRenewal')}</span></div></div></div>`}).join('');
+  $('content').innerHTML=head('KAMELIZER',t('brTitle'),t('brSub'),archToggle()+addBtn(t('addBranch'),'openBranchForm()'))+(cards?`<div class="cards">${cards}</div>`:`<div class="empty-state">${t('noBranches')}</div>`)}
+function openBranchForm(id){const b=id?branchById(id):{};
+  openModal({title:t(id?'editBranch':'addBranch'),fields:[{k:'name',label:t('branchName'),value:b.name,required:true,full:true},{k:'address',label:t('address'),value:b.address,full:true},{k:'contact_name',label:t('contactName'),value:b.contact_name},{k:'contact_phone',label:t('contactPhone'),value:b.contact_phone},{k:'notes',label:t('notes'),type:'textarea',value:b.notes,full:true}],
+   onSave:async v=>{const r=await api('/api/branches',{...v,id});toast(t('saved'));await loadData();if(!id)navigate('branch',r.id);else render()}})}
+async function archiveBranch(id,arch){const b=branchById(id);if(arch&&!await confirmBox(t('archBranchTitle'),t('archBranchMsg').replace('{name}',b.name),t('archive'),false))return;await api('/api/branches/archive',{id,archived:arch});toast(t('saved'));await reload()}
+async function deleteBranch(id){const b=branchById(id),ls=S.lines.filter(l=>l.branch_id===id),ids=new Set(ls.map(l=>l.id));const ni=S.invoices.filter(i=>ids.has(i.line_id)).length;
+  if(!await confirmBox(t('delBranchTitle'),t('delBranchMsg').replace('{name}',b.name).replace('{l}',ls.length).replace('{i}',ni),t('delete')))return;
+  await api('/api/branches/delete',{id,confirm:true});toast(t('deleted'));await loadData();navigate('branches')}
+
+/* ---------- branch details ---------- */
+function lineRows(ls,m,withBranch){return ls.map(l=>{const iv=m[l.id]||{};
+  return `<tr id="line-${l.id}" class="${flash===l.id?'hl':''}">${withBranch?`<td><a href="#branch-${l.branch_id}" style="color:var(--teal);font-weight:700;text-decoration:none">${esc(l.branch)}</a></td>`:''}<td><strong>${esc(l.line_name||'—')}</strong>${l.archived_at?`<span class="tag-arch">${t('archivedTag')}</span>`:''}</td><td><span class="ltr">${esc(l.line_number||'—')}</span></td><td><span class="provider-pill">${esc(l.isp||'—')}</span> ${esc(l.connection_type||'')}</td><td>${esc(l.quota||'—')}</td><td>${lineStatusPill(l.status)}</td><td>${invChip(iv.internet,l.id,'internet')}</td><td>${invChip(iv.landline,l.id,'landline')}</td>
+  <td class="admin-only"><div class="row-actions"><button class="btn secondary small" onclick="openLineForm(${l.id})">${t('edit')}</button><button class="btn secondary small" onclick="archiveLine(${l.id},${l.archived_at?'false':'true'})">${t(l.archived_at?'restore':'archive')}</button><button class="btn danger small" onclick="deleteLine(${l.id})">${t('delete')}</button></div></td></tr>`}).join('')}
+const lineHead=withBranch=>`<tr>${withBranch?`<th>${t('branch')}</th>`:''}<th>${t('line')}</th><th>${t('number')}</th><th>${t('provider')}</th><th>${t('quota')}</th><th>${t('status')}</th><th>${t('internet')}</th><th>${t('landline')}</th><th class="admin-only">${t('actions')}</th></tr>`;
+function pBranch(){const b=branchById(arg);if(!b){navigate('branches');return}
+  const m=invMap(),ls=S.lines.filter(l=>l.branch_id===b.id&&(showArchived||!l.archived_at));const ids=new Set(ls.map(l=>l.id));const iv=S.invoices.filter(i=>ids.has(i.line_id));
+  const unpaid=iv.filter(i=>i.status!=='paid'),nxt=unpaid.filter(i=>i.due_date).map(i=>i.due_date).sort()[0];
+  const kp=(l,v)=>`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${l}</span></div><div class="kpi-value" style="font-size:20px">${v}</div></article>`;
+  $('content').innerHTML=`<button class="back-link" onclick="navigate('branches')">${t('back')}</button>`+
+   head(b.archived_at?t('archivedTag'):t('navBranches').toUpperCase(),b.name,[b.address,b.contact_name,b.contact_phone].filter(Boolean).join(' · ')||b.notes||'',
+    archToggle()+`<button class="btn secondary admin-only" onclick="openBranchForm(${b.id})">${t('edit')}</button><button class="btn secondary admin-only" onclick="archiveBranch(${b.id},${b.archived_at?'false':'true'})">${t(b.archived_at?'restore':'archive')}</button><button class="btn danger admin-only" onclick="deleteBranch(${b.id})">${t('delete')}</button>`)+
+   `<div class="mini-kpis">${kp(t('kLines'),ls.length)}${kp(t('invoicesCount'),iv.length)}${kp(t('kUnpaid'),unpaid.length+' · '+esc(fmtMoney(unpaid.reduce((a,i)=>a+i.amount,0))))}${kp(t('nextRenewal'),nxt?fmtDate(nxt):'—')}</div>
+   <section class="panel table-panel"><div class="panel-head"><div><h3>${t('brLines')}</h3><p>${t('brLinesSub')}</p></div>${addBtn(t('addLine'),`openLineForm(null,${b.id})`)}</div><div class="table-scroll"><table style="min-width:1050px"><thead>${lineHead(false)}</thead><tbody>${lineRows(ls,m,false)||`<tr><td colspan="9" class="table-empty">${t('noLines')}</td></tr>`}</tbody></table></div></section>`;
+  if(flash){const e=$('line-'+flash);if(e)e.scrollIntoView({block:'center'})}}
+
+/* ---------- lines ---------- */
+function openLineForm(id,branchId){const l=id?lineById(id):{branch_id:branchId,status:'Open'};
+  const im=id?(invMap()[id]||{}):{},ii=im.internet,li=im.landline;
+  const svc=ii&&li?'both':li&&!ii?'landline':'internet';
+  const hasI=v=>v.services!=='landline',hasL=v=>v.services!=='internet';
+  openModal({title:t(id?'editLine':'addLine'),fields:[
+   {k:'branch_id',label:t('branch'),type:'select',value:l.branch_id,opts:activeBranches().concat(S.branches.filter(b=>b.archived_at&&b.id===l.branch_id)).map(b=>[b.id,b.name]),full:true},
+   {k:'line_name',label:t('lineName'),value:l.line_name},{k:'line_number',label:t('lineNumber'),value:l.line_number},{k:'isp',label:t('provider'),value:l.isp},{k:'connection_type',label:t('connType'),value:l.connection_type},{k:'quota',label:t('quota'),value:l.quota},
+   {k:'status',label:t('status'),type:'select',value:l.status||'Open',opts:[['Open',t('open')],['Suspended',t('suspended')],['Closed',t('closed')],['Not set',t('notSet')]]},
+   {k:'services',label:t('services'),type:'select',value:svc,full:true,hint:t('servicesHint'),opts:[['internet',t('svcInternet')],['both',t('svcBoth')],['landline',t('svcLandline')]]},
+   {k:'i_amount',label:t('intAmount'),type:'number',step:'0.01',value:ii?ii.amount:'',showIf:hasI},{k:'i_due',label:t('intDue'),type:'date',value:ii?.due_date||'',showIf:hasI},
+   {k:'l_amount',label:t('landAmount'),type:'number',step:'0.01',value:li?li.amount:'',showIf:hasL},{k:'l_due',label:t('landDue'),type:'date',value:li?.due_date||'',showIf:hasL},
+   {k:'notes',label:t('notes'),type:'textarea',value:l.notes,full:true}],
+   onSave:async v=>{const want=v.services==='both'?['internet','landline']:[v.services];
+    const removing=id&&['internet','landline'].some(x=>im[x]&&!want.includes(x));
+    if(removing&&!confirm(t('svcRemoveMsg')))throw new Error('');
+    const body={branch_id:+v.branch_id,id,line_name:v.line_name,line_number:v.line_number,isp:v.isp,connection_type:v.connection_type,quota:v.quota,status:v.status,notes:v.notes,
+      services:v.services,internet:{amount:v.i_amount,due_date:v.i_due},landline:{amount:v.l_amount,due_date:v.l_due},confirm_remove:!!removing};
+    await api('/api/lines',body);toast(t(id?'saved':'lineAdded'));await reload()}})}
+async function archiveLine(id,arch){if(arch&&!await confirmBox(t('archLineTitle'),t('archLineMsg'),t('archive'),false))return;await api('/api/lines/archive',{id,archived:arch});toast(t('saved'));await reload()}
+async function deleteLine(id){if(!await confirmBox(t('delLineTitle'),t('delLineMsg'),t('delete')))return;await api('/api/lines/delete',{id,confirm:true});toast(t('deleted'));await reload()}
+function pLines(){const m=invMap();const bf=window._lbf||'',pf=window._lpf||'',sf=window._lsf||'',q=(window._lq||'').toLowerCase();
+  const provs=[...new Set(S.lines.map(l=>l.isp).filter(Boolean))].sort();
+  const ls=S.lines.filter(lineVisible).filter(l=>(!bf||l.branch_id==bf)&&(!pf||l.isp===pf)&&(!sf||l.status===sf)&&(!q||[l.branch,l.line_name,l.line_number,l.isp].join(' ').toLowerCase().includes(q)));
+  const sel=(id,all,opts,val,fn)=>`<select class="field-control" id="${id}" onchange="${fn}(this.value)"><option value="">${all}</option>${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(val)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  $('content').innerHTML=head('KAMELIZER',t('linesTitle'),t('linesSub'),`<button class="btn secondary" onclick="exportLines()">↓ ${t('exportCsv')}</button>`+addBtn(t('addLine'),'openLineForm()'))+
+   `<section class="panel table-panel"><div class="table-toolbar" style="padding-top:19px"><div class="search-box"><span>⌕</span><input class="field-control" id="lq" type="search" placeholder="${t('search')}" value="${esc(window._lq||'')}" oninput="window._lq=this.value;pLinesKeep()"></div>
+   ${sel('lbf',t('allBranches'),activeBranches().map(b=>[b.id,b.name]),bf,'setLbf')}${sel('lpf',t('allProviders'),provs.map(p=>[p,p]),pf,'setLpf')}${sel('lsf',t('allStatuses'),[['Open',t('open')],['Suspended',t('suspended')],['Closed',t('closed')],['Not set',t('notSet')]],sf,'setLsf')}${archToggle()}</div>
+   <div class="table-scroll"><table style="min-width:1150px"><thead>${lineHead(true)}</thead><tbody>${lineRows(ls,m,true)||`<tr><td colspan="9" class="table-empty">${t('noLines')}</td></tr>`}</tbody></table></div><div class="table-footer"><span>${ls.length} / ${S.lines.length}</span></div></section>`}
+function pLinesKeep(){const pos=$('lq')?.selectionStart;pLines();const e=$('lq');if(e){e.focus();e.setSelectionRange(pos,pos)}}
+const setLbf=v=>{window._lbf=v;pLines()},setLpf=v=>{window._lpf=v;pLines()},setLsf=v=>{window._lsf=v;pLines()};
+function exportLines(){const m=invMap();downloadCsv('kamelizer_lines.csv',[['Branch','Line','Number','Provider','Type','Quota','Status','Internet amount','Internet due','Internet status','Landline amount','Landline due','Landline status']].concat(S.lines.filter(lineVisible).map(l=>{const i=(m[l.id]||{}).internet||{},d=(m[l.id]||{}).landline||{};return [l.branch,l.line_name,l.line_number,l.isp,l.connection_type,l.quota,l.status,i.amount??'',i.due_date||'',i.status||'',d.amount??'',d.due_date||'',d.status||'']})))}
+
+/* ---------- invoices ---------- */
+function openInvoice(lineId,type){const l=lineById(lineId),i=(invMap()[lineId]||{})[type];
+  const fields=[{k:'amount',label:t('amount'),type:'number',step:'0.01',value:i?i.amount:'',required:true},{k:'due_date',label:t('dueDate'),type:'date',value:i?.due_date||''},
+   {k:'status',label:t('payStatus'),type:'select',value:i?.status||'unpaid',opts:[['unpaid',t('unpaid')],['paid',t('paid')]],full:true},{k:'notes',label:t('notes'),type:'textarea',value:i?.notes||'',full:true}];
+  const extra=i?[{label:t('delete'),cls:'danger',fn:async()=>{if(!confirm(t('delInvMsg')))throw new Error('');await api('/api/invoices/delete',{id:i.id});toast(t('deleted'));await reload()}},
+   {label:t('renewCycle'),fn:async()=>{await api('/api/invoices/renew',{id:i.id});toast(t('saved'));await reload()}}]:[];
+  openModal({title:`${t(type)} · ${l.branch} · ${l.line_number||l.line_name}`,sub:t('invSub'),fields,extra,
+   onSave:async v=>{await api('/api/invoices',{id:i?.id,line_id:lineId,invoice_type:type,amount:v.amount,due_date:v.due_date,status:v.status,notes:v.notes});toast(t('saved'));await reload()}})}
+async function setInvStatus(id,st){let rec=false;const i=S.invoices.find(x=>x.id===id);if(st==='paid'&&i.amount>0)rec=confirm(t('recordPay')+'?');await api('/api/invoices/status',{id,status:st,record_payment:rec});toast(t('saved'));await reload()}
+function pInvoices(){const tf=window._itf||'',sf=window._isf||'',bf=window._ibf||'';const q=(window._iq||'').toLowerCase();
+  const rows=S.invoices.map(i=>({i,l:lineById(i.line_id)})).filter(({i,l})=>l&&lineVisible(l)&&(!tf||i.invoice_type===tf)&&(!bf||l.branch_id==bf)&&(!sf||(sf==='overdue'?invState(i)==='overdue':i.status===sf))&&(!q||[l.branch,l.line_number,l.line_name].join(' ').toLowerCase().includes(q)))
+   .sort((a,b)=>(a.i.due_date||'9').localeCompare(b.i.due_date||'9'));
+  const sel=(all,opts,val,fn)=>`<select class="field-control" onchange="${fn}(this.value)"><option value="">${all}</option>${opts.map(([a,b])=>`<option value="${a}"${String(a)===String(val)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
+  const tr=rows.map(({i,l})=>{const st=invState(i);const d=daysUntil(i.due_date);
+   return `<tr><td><a href="#branch-${l.branch_id}" style="color:var(--teal);font-weight:700;text-decoration:none">${esc(l.branch)}</a></td><td><span class="ltr">${esc(l.line_number||l.line_name)}</span></td><td>${typePill(i.invoice_type)}</td><td><strong>${esc(fmtMoney(i.amount))}</strong></td><td>${fmtDate(i.due_date)}${i.status!=='paid'&&d!==null?`<div class="branch-meta" style="${d<0?'color:var(--bad)':''}">${esc(dueText(d))}</div>`:''}</td>
+    <td><span class="status-pill ${st==='paid'?'open':st==='overdue'?'closed':st==='soon'?'suspended':'review'}">${t(st==='paid'?'paid':st==='overdue'?'overdue':st==='soon'?'dueSoon':'unpaid')}</span></td>
+    <td class="admin-only"><div class="row-actions"><button class="btn secondary small" onclick="setInvStatus(${i.id},'${i.status==='paid'?'unpaid':'paid'}')">${t(i.status==='paid'?'markUnpaid':'markPaid')}</button><button class="btn secondary small" onclick="openInvoice(${l.id},'${i.invoice_type}')">${t('edit')}</button></div></td></tr>`}).join('');
+  $('content').innerHTML=head('KAMELIZER',t('invTitle'),t('invSub'),`<button class="btn secondary" onclick="exportInvoices()">↓ ${t('exportInv')}</button>`)+
+   `<section class="panel table-panel"><div class="table-toolbar" style="padding-top:19px"><div class="search-box"><span>⌕</span><input class="field-control" type="search" placeholder="${t('search')}" value="${esc(window._iq||'')}" oninput="window._iq=this.value;pInvoices();const e=document.querySelector('.search-box input');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>
+   ${sel(t('allBranches'),activeBranches().map(b=>[b.id,b.name]),bf,'(v=>{window._ibf=v;pInvoices()})')}${sel(t('allTypes'),[['internet',t('internet')],['landline',t('landline')]],tf,'(v=>{window._itf=v;pInvoices()})')}${sel(t('allStatuses'),[['unpaid',t('unpaid')],['paid',t('paid')],['overdue',t('overdue')]],sf,'(v=>{window._isf=v;pInvoices()})')}${archToggle()}</div>
+   <div class="table-scroll"><table style="min-width:900px"><thead><tr><th>${t('branch')}</th><th>${t('line')}</th><th>${t('invType')}</th><th>${t('amount')}</th><th>${t('dueDate')}</th><th>${t('payStatus')}</th><th class="admin-only">${t('actions')}</th></tr></thead><tbody>${tr||`<tr><td colspan="7" class="table-empty">${t('noData')}</td></tr>`}</tbody></table></div></section>`}
+function exportInvoices(){downloadCsv('kamelizer_invoices.csv',[['Branch','Line number','Type','Amount','Due date','Status','Paid at','Notes']].concat(S.invoices.map(i=>{const l=lineById(i.line_id)||{};return [l.branch,l.line_number,i.invoice_type,i.amount,i.due_date||'',i.status,i.paid_at||'',i.notes]})))}
+/* ---------- payments & reports ---------- */
+function pPayments(){const ym=S.today.slice(0,7);const tot=S.payments.reduce((a,p)=>a+p.amount,0),mon=S.payments.filter(p=>p.paid_date.startsWith(ym)).reduce((a,p)=>a+p.amount,0);
+  const rows=S.payments.map(p=>`<tr><td>${fmtDate(p.paid_date)}</td><td>${esc(p.branch)}</td><td><span class="ltr">${esc(p.line_number||p.line_name)}</span></td><td>${esc(p.isp||'')}</td><td>${esc(p.description||'')}</td><td><strong>${esc(fmtMoney(p.amount))}</strong></td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('payTitle'),t('paySub'),`<button class="btn secondary" onclick="exportPayments()">↓ ${t('exportPay')}</button>`+addBtn(t('recordPayment'),'openPayment()'))+
+   `<div class="mini-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><article class="kpi"><div class="kpi-top"><span class="kpi-label">${t('paidThisMonth')}</span></div><div class="kpi-value">${esc(fmtMoney(mon))}</div></article><article class="kpi"><div class="kpi-top"><span class="kpi-label">${t('paidAllTime')}</span></div><div class="kpi-value">${esc(fmtMoney(tot))}</div></article></div>
+   <section class="panel table-panel"><div class="table-scroll"><table style="min-width:720px"><thead><tr><th>${t('date')}</th><th>${t('branch')}</th><th>${t('line')}</th><th>${t('provider')}</th><th>${t('description')}</th><th>${t('amount')}</th></tr></thead><tbody>${rows||`<tr><td colspan="6" class="table-empty">${t('noData')}</td></tr>`}</tbody></table></div></section>`}
+function openPayment(){openModal({title:t('recordPayment'),fields:[{k:'line_id',label:t('line'),type:'select',full:true,opts:S.lines.filter(l=>!l.archived_at).map(l=>[l.id,`${l.branch} · ${l.line_number||l.line_name}`])},{k:'paid_date',label:t('date'),type:'date',value:S.today,required:true},{k:'amount',label:t('amount'),type:'number',step:'0.01',required:true},{k:'description',label:t('description'),full:true}],
+  onSave:async v=>{await api('/api/expenses',{...v,line_id:+v.line_id});toast(t('saved'));await reload()}})}
+function exportPayments(){downloadCsv('kamelizer_payments.csv',[['Date','Branch','Line','Provider','Description','Amount']].concat(S.payments.map(p=>[p.paid_date,p.branch,p.line_number||p.line_name,p.isp,p.description,p.amount])))}
+function pReports(){const live=new Set(S.lines.filter(l=>!l.archived_at&&!branchById(l.branch_id).archived_at).map(l=>l.id));
+  const ls=S.lines.filter(l=>live.has(l.id)),inv=S.invoices.filter(i=>live.has(i.line_id)),pays=S.payments.filter(p=>live.has(p.line_id));
+  const isOd=i=>i.status!=='paid'&&i.due_date&&daysUntil(i.due_date)<0;
+  const mk=()=>({nl:new Set(),count:0,internet:0,landline:0,paid:0,unpaid:0,overdue:0});
+  const add=(g,i)=>{g.count++;g[i.invoice_type]+=i.amount;if(i.status==='paid')g.paid+=i.amount;else g.unpaid+=i.amount;if(isOd(i))g.overdue+=i.amount};
+  const sum=g=>g.internet+g.landline;
+  const grand=mk();ls.forEach(l=>grand.nl.add(l.id));inv.forEach(i=>add(grand,i));
+  const group=(seed,keyf)=>{const g={};seed.forEach(k=>g[k]=mk());ls.forEach(l=>{const k=keyf(l)||t('provUnknown');(g[k]=g[k]||mk()).nl.add(l.id)});
+    inv.forEach(i=>{const k=keyf(lineById(i.line_id))||t('provUnknown');add(g[k]=g[k]||mk(),i)});return Object.entries(g).sort((a,b)=>sum(b[1])-sum(a[1]))};
+  const byBranch=group(activeBranches().map(b=>b.name),l=>l.branch),byProv=group([],l=>l.isp);
+  const mg={};inv.forEach(i=>{const k=i.due_date?i.due_date.slice(0,7):'';add(mg[k]=mg[k]||mk(),i)});
+  const byMonth=Object.entries(mg).sort((a,b)=>(a[0]===''?1:b[0]===''?-1:a[0].localeCompare(b[0])));
+  const G=sum(grand),pct=v=>G>0?(v/G*100).toFixed(1)+'%':'0%';
+  const kp=(l,v,n,st)=>`<article class="kpi" style="${st||''}"><div class="kpi-top"><span class="kpi-label">${l}</span></div><div class="kpi-value">${v}</div><div class="kpi-note">${n||''}</div></article>`;
+  const kpiRow=`<div class="kpi-grid">${kp(t('repGrand'),esc(fmtMoney(G)),t('repGrandSub'),'border-color:var(--teal);background:var(--teal-soft)')}${kp(t('internet'),esc(fmtMoney(grand.internet)),pct(grand.internet))}${kp(t('landline'),esc(fmtMoney(grand.landline)),pct(grand.landline))}${kp(t('paid'),`<span style="color:var(--good)">${esc(fmtMoney(grand.paid))}</span>`,pct(grand.paid))}${kp(t('unpaid'),esc(fmtMoney(grand.unpaid)),t('overdue')+': '+esc(fmtMoney(grand.overdue)))}</div>`;
+  const mini=(l,v)=>`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${l}</span></div><div class="kpi-value" style="font-size:20px">${v}</div></article>`;
+  const payTot=pays.reduce((a,p)=>a+p.amount,0);
+  const miniRow=`<div class="mini-kpis">${mini(t('kLines'),grand.nl.size)}${mini(t('invoicesCount'),grand.count)}${mini(t('repAvg'),esc(fmtMoney(grand.nl.size?G/grand.nl.size:0)))}${mini(t('repPayRec'),pays.length+' · '+esc(fmtMoney(payTot)))}</div>`;
+  const block=(title,data)=>{const mx=Math.max(1,...data.map(([,v])=>sum(v)));
+    return `<section class="panel"><div class="panel-head"><div><h3>${title}</h3></div></div><div class="breakdown">${data.map(([k,v])=>`<div class="break-row" title="${t('internet')}: ${esc(fmtMoney(v.internet))} / ${t('landline')}: ${esc(fmtMoney(v.landline))}"><span class="break-label">${esc(k)}</span><div class="break-track"><div class="break-fill" style="width:${sum(v)/mx*100}%"></div></div><span class="break-value">${esc(fmtMoney(sum(v)))}</span></div>`).join('')||`<div class="empty-state">${t('noData')}</div>`}</div></section>`};
+  const th=(a)=>a.map(x=>`<th>${x}</th>`).join('');
+  const detail=(title,sub,first,data,withLines)=>{
+    const row=(k,v)=>`<tr><td><strong>${esc(k)}</strong></td>${withLines?`<td>${v.nl.size}</td>`:''}<td>${v.count}</td><td>${esc(fmtMoney(v.internet))}</td><td>${esc(fmtMoney(v.landline))}</td><td><strong>${esc(fmtMoney(sum(v)))}</strong></td><td>${esc(fmtMoney(v.paid))}</td><td>${esc(fmtMoney(v.unpaid))}</td><td style="${v.overdue?'color:var(--bad);font-weight:700':''}">${esc(fmtMoney(v.overdue))}</td><td>${pct(sum(v))}</td></tr>`;
+    const foot=`<tr style="background:var(--teal-soft)"><td><strong>${t('totalInv')}</strong></td>${withLines?`<td><strong>${grand.nl.size}</strong></td>`:''}<td><strong>${grand.count}</strong></td><td><strong>${esc(fmtMoney(grand.internet))}</strong></td><td><strong>${esc(fmtMoney(grand.landline))}</strong></td><td><strong>${esc(fmtMoney(G))}</strong></td><td><strong>${esc(fmtMoney(grand.paid))}</strong></td><td><strong>${esc(fmtMoney(grand.unpaid))}</strong></td><td><strong>${esc(fmtMoney(grand.overdue))}</strong></td><td><strong>${G>0?'100%':'0%'}</strong></td></tr>`;
+    return `<section class="panel table-panel" style="margin-top:15px"><div class="panel-head"><div><h3>${title}</h3><p>${sub||''}</p></div></div><div class="table-scroll"><table style="min-width:${withLines?980:900}px"><thead><tr>${th([first].concat(withLines?[t('kLines')]:[],[t('invoicesCount'),t('internet'),t('landline'),t('totalInv'),t('paid'),t('unpaid'),t('overdue'),t('repShare')]))}</tr></thead><tbody>${data.map(([k,v])=>row(k,v)).join('')||`<tr><td colspan="10" class="table-empty">${t('noData')}</td></tr>`}${data.length?foot:''}</tbody></table></div></section>`};
+  const monthData=byMonth.map(([k,v])=>[k||t('repNoDate'),v]);
+  $('content').innerHTML=head('KAMELIZER',t('repTitle'),t('repSub'),`<button class="btn secondary" onclick="exportReport()">↓ ${t('exportRep')}</button><button class="btn secondary" onclick="exportInvoices()">↓ ${t('exportInv')}</button><button class="btn secondary" onclick="exportPayments()">↓ ${t('exportPay')}</button>`)+
+   kpiRow+miniRow+`<div class="report-grid">${block(t('repBranch'),byBranch)}${block(t('repProv'),byProv)}</div>`+
+   detail(t('repBranchDet'),t('repBranchDetSub'),t('branch'),byBranch,true)+detail(t('repProvDet'),'',t('provider'),byProv,true)+detail(t('repMonthly'),t('repMonthlySub'),t('repMonth'),monthData,false)}
+function exportReport(){const live=new Set(S.lines.filter(l=>!l.archived_at&&!branchById(l.branch_id).archived_at).map(l=>l.id));
+  const g={};S.lines.filter(l=>live.has(l.id)).forEach(l=>{g[l.branch]=g[l.branch]||{n:0,internet:0,landline:0,paid:0,unpaid:0}; g[l.branch].n++});
+  S.invoices.filter(i=>live.has(i.line_id)).forEach(i=>{const b=lineById(i.line_id).branch,x=g[b];x[i.invoice_type]+=i.amount;x[i.status==='paid'?'paid':'unpaid']+=i.amount});
+  const rows=Object.entries(g).map(([b,x])=>[b,x.n,x.internet,x.landline,x.internet+x.landline,x.paid,x.unpaid]);
+  const tt=rows.reduce((a,r)=>a.map((v,k)=>k<1?'TOTAL':v+r[k]),['',0,0,0,0,0,0]);
+  downloadCsv('kamelizer_report.csv',[['Branch','Lines','Internet total','Landline total','Total','Paid','Unpaid']].concat(rows,[tt]))}
+
+/* ---------- users ---------- */
+async function pUsers(){const {users}=await api('/api/users');
+  const rows=users.map(u=>`<tr><td><strong>${esc(u.username)}</strong>${u.id===me.id?' <span class="tag-arch">you</span>':''}</td><td>${u.email?`<span class="ltr">${esc(u.email)}</span>`:`<span style="color:var(--warn)">${t('noEmail')}</span>`}</td><td><span class="provider-pill">${t(u.role==='super_admin'?'roleAdmin':'roleEmployee')}</span></td><td><span class="status-pill ${u.status==='active'?'open':'closed'}">${t(u.status)}</span></td><td>${fmtTs(u.created_at)}</td>
+   <td><div class="row-actions"><button class="btn secondary small" onclick="openUserForm(${u.id})">${t('edit')}</button><button class="btn secondary small" onclick="openPwForm(${u.id})">${t('changePw')}</button>${u.id!==me.id?`<button class="btn secondary small" onclick="toggleUser(${u.id})">${t(u.status==='active'?'disable':'enable')}</button><button class="btn danger small" onclick="deleteUser(${u.id})">${t('delete')}</button>`:''}</div></td></tr>`).join('');
+  window._users=users;$('content').innerHTML=head('KAMELIZER',t('usTitle'),t('usSub'),addBtn(t('addEmployee'),'openUserForm()'))+`<section class="panel table-panel"><div class="table-scroll"><table style="min-width:820px"><thead><tr><th>${t('username')}</th><th>${t('email')}</th><th>${t('role')}</th><th>${t('accStatus')}</th><th>${t('created')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`}
+function openUserForm(id){const u=id?window._users.find(x=>x.id===id):{role:'employee',status:'active'};
+  openModal({title:t(id?'editUser':'addEmployee'),sub:t('roleChangeNote'),fields:[{k:'username',label:t('username'),value:u.username,required:true},{k:'email',label:t('email'),type:'email',value:u.email,required:true},
+   {k:'role',label:t('role'),type:'select',value:u.role,opts:[['employee',t('roleEmployee')],['super_admin',t('roleAdmin')]]},{k:'status',label:t('accStatus'),type:'select',value:u.status,opts:[['active',t('active')],['disabled',t('disabled')]]},
+   ...(id?[]:[{k:'password',label:t('pwMin'),type:'password',required:true,full:true}])],
+   onSave:async v=>{await api('/api/users',{...v,id});toast(t('saved'));await render()}})}
+function openPwForm(id){openModal({title:t('changePw'),sub:window._users.find(x=>x.id===id).username,fields:[{k:'password',label:t('newPw'),type:'password',required:true,full:true}],onSave:async v=>{await api('/api/users/password',{id,password:v.password});toast(t('saved'))}})}
+async function toggleUser(id){const u=window._users.find(x=>x.id===id);try{await api('/api/users',{...u,status:u.status==='active'?'disabled':'active'});await render()}catch(e){toast(e.message)}}
+async function deleteUser(id){const u=window._users.find(x=>x.id===id);if(!await confirmBox(t('delUserTitle'),t('delUserMsg').replace('{name}',u.username),t('delete')))return;try{await api('/api/users/delete',{id});toast(t('deleted'));await render()}catch(e){toast(e.message)}}
+
+/* ---------- renewal alert settings ---------- */
+async function pAlerts(){const {settings:s}=await api('/api/settings');
+  $('content').innerHTML=head('KAMELIZER',t('alTitle'),t('alSub'))+`<div class="report-grid"><section class="panel"><form id="alForm" onsubmit="return saveAlerts(event)"><div class="form-grid">
+   <div class="field full"><label class="check-row"><input type="checkbox" id="al_en" ${s.alerts_enabled==='1'?'checked':''}> ${t('alEnabled')}</label></div>
+   <div class="field"><label>${t('alDays')}</label><input id="al_days" value="${esc(s.alert_days_before)}" required><div class="field-hint">${t('alDaysHint')}</div></div>
+   <div class="field"><label>${t('alHour')}</label><input id="al_hour" type="number" min="0" max="23" value="${esc(s.alert_send_hour)}" required></div>
+   <div class="field full"><label>${t('alUrl')}</label><input id="al_url" placeholder="https://34.x.x.x" value="${esc(s.dashboard_url)}"></div></div>
+   <div class="field-hint" style="margin-top:10px">${t('alLast')}: <b>${esc(s.last_alert_run||'—')}</b></div><div class="dialog-err" id="alerr"></div>
+   <div class="dialog-actions"><button type="button" class="btn secondary" onclick="previewAlerts()">${t('preview')}</button><button type="button" class="btn teal" onclick="runAlerts()">${t('runNow')}</button><span class="spacer"></span><button class="btn" type="submit">${t('save')}</button></div></form><div id="alOut" style="margin-top:14px"></div></section>
+   <section class="panel"><div class="panel-head"><div><h3>${t('alRules')}</h3></div></div><div class="note-box" style="margin:0">${t('alRulesTxt')}</div></section></div>`}
+async function saveAlerts(ev){ev.preventDefault();const e=$('alerr');e.classList.remove('show');try{await api('/api/settings',{alerts_enabled:$('al_en').checked,alert_days_before:$('al_days').value,alert_send_hour:$('al_hour').value,dashboard_url:$('al_url').value});toast(t('saved'));pAlerts()}catch(x){e.textContent=x.message;e.classList.add('show')}return false}
+async function previewAlerts(){try{const r=await api('/api/alerts/run',{dry_run:true});$('alOut').innerHTML=r.pending?`<div class="note-box">${t('pendingN').replace('{n}',r.pending)}<br>${r.items.map(i=>`• ${esc(i.branch_name)} · <span class="ltr">${esc(i.line_number)}</span> · ${esc(t(i.invoice_type))} · ${fmtDate(i.due_date)} → <span class="ltr">${esc(i.email)}</span>`).join('<br>')}</div>`:`<div class="note-box">${t('nothingPending')}</div>`}catch(e){toast(e.message)}}
+async function runAlerts(){try{const r=await api('/api/alerts/run',{});$('alOut').innerHTML=`<div class="note-box ${r.failed?'warn':''}">${t('runResult').replace('{s}',r.sent).replace('{f}',r.failed)}</div>`}catch(e){toast(e.message)}}
+
+/* ---------- recipients ---------- */
+async function pRecipients(){const [{recipients}]=await Promise.all([api('/api/recipients')]);window._recs=recipients;
+  const bn=id=>branchById(id)?.name||'?';
+  const rows=recipients.map(r=>`<tr><td><strong>${esc(r.display_name||r.username||r.email)}</strong>${r.user_id?` <span class="tag-arch">${esc(t('rcUser'))}</span>`:''}</td><td>${r.email?`<span class="ltr">${esc(r.email)}</span>`:`<span style="color:var(--warn)">${t('noEmail')}</span>`}</td>
+   <td style="white-space:normal;min-width:220px">${r.branch_ids.length?r.branch_ids.map(id=>`<span class="provider-pill" style="margin:2px">${esc(bn(id))}</span>`).join(''):`<span style="color:var(--warn)">${t('rcNoBranch')}</span>`}</td>
+   <td><span class="status-pill ${r.enabled?'open':'review'}">${t(r.enabled?'rcOn':'rcOff')}</span></td><td><div class="row-actions"><button class="btn secondary small" onclick="openRecipient(${r.id})">${t('edit')}</button><button class="btn secondary small" onclick="toggleRecipient(${r.id})">${t(r.enabled?'disable':'enable')}</button><button class="btn danger small" onclick="deleteRecipient(${r.id})">${t('delete')}</button></div></td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('rcTitle'),t('rcSub'),addBtn(t('addRecipient'),'openRecipient()'))+`<section class="panel table-panel"><div class="table-scroll"><table style="min-width:860px"><thead><tr><th>${t('recipient')}</th><th>${t('email')}</th><th>${t('rcBranches')}</th><th>${t('status')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="table-empty">${t('rcNone')}</td></tr>`}</tbody></table></div></section>`}
+async function openRecipient(id){const r=id?window._recs.find(x=>x.id===id):{enabled:1,branch_ids:[]};const {users}=await api('/api/users');
+  const bopts=S.branches.filter(b=>!b.archived_at||r.branch_ids.includes(b.id)).map(b=>[b.id,b.name]);
+  openModal({title:t(id?'editRecipient':'addRecipient'),fields:[
+   ...(id?[]:[{k:'source',label:t('rcSource'),type:'select',value:'user',opts:[['user',t('rcUser')],['external',t('rcExternal')]],full:true}]),
+   ...(id&&r.user_id?[{type:'html',html:`<b>${esc(r.username)}</b> · <span class="ltr">${esc(r.email||'')}</span>`}]:[]),
+   ...(!id?[{k:'user_id',label:t('rcPickUser'),type:'select',full:true,showIf:o=>o.source==='user',opts:users.filter(u=>u.status==='active').map(u=>[u.id,`${u.username} — ${u.email||t('rcUserNoEmail')}`])},
+     {k:'email',label:t('email'),type:'email',full:true,showIf:o=>o.source==='external'}]:(!r.user_id?[{k:'email',label:t('email'),type:'email',value:r.email,full:true}]:[])),
+   {k:'display_name',label:t('rcName'),value:r.display_name,full:true},{k:'enabled',label:t('rcEnabled'),type:'checkbox',value:!!r.enabled},
+   {k:'branch_ids',label:t('rcBranches'),type:'branches',value:r.branch_ids,opts:bopts,full:true}],
+   onSave:async v=>{const body={id,display_name:v.display_name,enabled:v.enabled,branch_ids:v.branch_ids};if(!id){if(v.source==='user')body.user_id=+v.user_id;else body.email=v.email}else if(!r.user_id)body.email=v.email;
+    await api('/api/recipients',body);toast(t('saved'));await render()}})}
+async function toggleRecipient(id){const r=window._recs.find(x=>x.id===id);await api('/api/recipients',{id,display_name:r.display_name,email:r.email,enabled:!r.enabled,branch_ids:r.branch_ids});await render()}
+async function deleteRecipient(id){const r=window._recs.find(x=>x.id===id);if(!await confirmBox(t('delRcTitle'),t('delRcMsg').replace('{name}',r.display_name||r.email),t('delete')))return;await api('/api/recipients/delete',{id});toast(t('deleted'));await render()}
+
+/* ---------- email settings ---------- */
+async function pEmail(){const {settings:s,mail}=await api('/api/settings');
+  $('content').innerHTML=head('KAMELIZER',t('emTitle'),t('emSub'),`<a class="btn secondary" href="/api/backup">↓ ${t('backupBtn')}</a>`)+`<div class="report-grid"><section class="panel"><form onsubmit="return saveEmail(event)"><div class="form-grid">
+   <div class="field"><label>${t('smtpHost')}</label><input id="em_host" value="${esc(s.smtp_host)}" placeholder="smtp.gmail.com"></div><div class="field"><label>${t('smtpPort')}</label><input id="em_port" type="number" value="${esc(s.smtp_port)}"></div>
+   <div class="field"><label>${t('smtpSec')}</label><select id="em_sec">${[['starttls','STARTTLS (587)'],['ssl','SSL (465)'],['none','None (25 / relay)']].map(([a,b])=>`<option value="${a}"${s.smtp_security===a?' selected':''}>${b}</option>`).join('')}</select></div>
+   <div class="field"><label>${t('smtpUser')}</label><input id="em_user" type="email" value="${esc(s.smtp_user)}" placeholder="alerts@company.com"></div>
+   <div class="field"><label>${t('mailFrom')}</label><input id="em_from" type="email" value="${esc(s.mail_from)}" placeholder="alerts@company.com"></div><div class="field"><label>${t('mailFromName')}</label><input id="em_name" value="${esc(s.mail_from_name)}"></div></div>
+   <div class="note-box ${mail.password_set?'':'warn'}" style="margin-top:14px"><b>${t('pwStatus')}:</b> ${t(mail.password_set?'pwSet':'pwNotSet')}<br>${t('emSecret')}</div><div class="dialog-err" id="emerr"></div>
+   <div class="dialog-actions"><span class="spacer"></span><button class="btn" type="submit">${t('save')}</button></div></form></section>
+   <section class="panel"><div class="panel-head"><div><h3>${t('sendTest')}</h3></div></div><div class="field"><label>${t('testTo')}</label><input id="em_to" type="email" value="${esc(me.email||'')}"></div><div style="margin-top:12px"><button class="btn teal" onclick="sendTest()">${t('sendTest')}</button></div><div id="emOut" style="margin-top:14px"></div></section></div>`}
+async function saveEmail(ev){ev.preventDefault();const e=$('emerr');e.classList.remove('show');try{await api('/api/settings',{smtp_host:$('em_host').value,smtp_port:$('em_port').value,smtp_security:$('em_sec').value,smtp_user:$('em_user').value,mail_from:$('em_from').value,mail_from_name:$('em_name').value});toast(t('saved'));pEmail()}catch(x){e.textContent=x.message;e.classList.add('show')}return false}
+async function sendTest(){const o=$('emOut');o.innerHTML=`<div class="note-box">${t('loading')}</div>`;try{await api('/api/email/test',{to:$('em_to').value});o.innerHTML=`<div class="note-box">${t('testOk')}</div>`}catch(e){o.innerHTML=`<div class="note-box bad">${esc(e.message)}</div>`}}
+
+/* ---------- notification history ---------- */
+async function pHistory(){const {logs}=await api('/api/notifications');
+  const rows=logs.map(l=>`<tr><td>${fmtTs(l.created_at)}</td><td><span class="ltr">${esc(l.recipient_email)}</span></td><td>${l.kind==='test'?`<span class="tag-arch">${t('testKind')}</span>`:`${esc(l.branch_name||'')} · <span class="ltr">${esc(l.line_number||'')}</span> ${l.invoice_type?typePill(l.invoice_type):''}`}</td><td>${l.kind==='test'?'—':fmtDate(l.due_date)}</td><td>${l.kind==='test'?'—':l.threshold_days+'d'}</td>
+   <td><span class="status-pill ${l.status==='sent'?'open':'closed'}">${t(l.status)}</span></td><td class="err-cell">${esc(l.error||'')}</td><td>${l.status==='failed'&&l.kind==='renewal'?`<button class="btn secondary small" onclick="retryLog(${l.id})">${t('retry')}</button>`:''}</td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('hiTitle'),t('hiSub'))+`<section class="panel table-panel"><div class="table-scroll"><table style="min-width:980px"><thead><tr><th>${t('when')}</th><th>${t('recipient')}</th><th>${t('line')}</th><th>${t('dueDate')}</th><th>${t('windowD')}</th><th>${t('result')}</th><th>${t('error')}</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="table-empty">${t('noHistory')}</td></tr>`}</tbody></table></div></section>`}
+async function retryLog(id){try{const r=await api('/api/notifications/retry',{id});toast(r.ok?t('retryOk'):(r.error||'Failed'))}catch(e){toast(e.message)}await render()}
+
+/* ---------- init ---------- */
+$('menuToggle').onclick=()=>{$('sidebar').classList.toggle('open');$('sidebarOverlay').classList.toggle('show')};
+$('sidebarOverlay').onclick=()=>{$('sidebar').classList.remove('open');$('sidebarOverlay').classList.remove('show')};
+document.querySelectorAll('.nav-item').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+$('modal').addEventListener('mousedown',e=>{if(e.target===$('modal'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+applyLang();boot().catch(e=>{document.body.insertAdjacentHTML('beforeend',`<div class="note-box bad" style="margin:30px">${esc(e.message)}</div>`)});
+</script>
+</body>
+</html>
