@@ -1,11 +1,21 @@
 """Kamelizer V2 - database layer: schema, safe migration from V1, helpers."""
-import os, sqlite3, shutil, secrets, hashlib, time
+import os, re, sqlite3, shutil, secrets, hashlib, time
 from datetime import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get('KAMELIZER_DB', os.path.join(BASE, 'internet_dashboard.db'))
 PBKDF2_ITERATIONS = 260000
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 7
+
+def legacy_line_capacity(connection_type, quota, bandwidth_mbps):
+    quota_text = str(quota or '').strip()
+    normalized_type = re.sub(r'[\s_-]+', '', str(connection_type or '').strip().lower())
+    if not re.match(r'^unlimited\b', quota_text, re.IGNORECASE) and normalized_type in {'adsl', 'ftth', '4g', 'vdsl'}:
+        match = re.match(r'^([\d,.]+)\s*(?:gb|g)?$', quota_text, re.IGNORECASE)
+        try: amount = float(match.group(1).replace(',', '')) if match else 0
+        except ValueError: amount = 0
+        return amount, 'GB'
+    return float(bandwidth_mbps or 0), 'Mbps'
 
 def conn():
     c = sqlite3.connect(DB, timeout=30)
@@ -50,14 +60,16 @@ def backup_before_migration():
     try:
         if 'branches' not in _tables(c):
             return None
-        if c.execute("SELECT value FROM settings WHERE key='schema_version'").fetchone() if 'settings' in _tables(c) else None:
-            return None  # already on V2
+        if 'settings' in _tables(c):
+            version = c.execute("SELECT value FROM settings WHERE key='schema_version'").fetchone()
+            if version and int(version[0]) >= SCHEMA_VERSION:
+                return None
     except sqlite3.Error:
         pass
     finally:
         c.close()
     d = os.path.join(os.path.dirname(DB), 'backups'); os.makedirs(d, exist_ok=True)
-    dst = os.path.join(d, 'pre_v2_migration_%s.db' % datetime.now().strftime('%Y%m%d_%H%M%S'))
+    dst = os.path.join(d, 'pre_schema_migration_%s.db' % datetime.now().strftime('%Y%m%d_%H%M%S'))
     src = sqlite3.connect(DB); out = sqlite3.connect(dst)
     src.backup(out); out.close(); src.close()
     return dst
@@ -66,6 +78,9 @@ def ensure_schema():
     backup_before_migration()
     c = conn()
     try:
+        # The users table gains a role and access flags; rebuilding with FK checks
+        # temporarily disabled preserves existing recipient references.
+        c.execute('PRAGMA foreign_keys=OFF')
         c.execute('BEGIN')
         t = _tables(c)
         # ---- base V1 tables (fresh install) ----
@@ -100,22 +115,157 @@ def ensure_schema():
         if 'users' not in _tables(c):
             c.execute('''CREATE TABLE users(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, email TEXT NOT NULL DEFAULT '',
-                role TEXT NOT NULL CHECK(role IN ('super_admin','employee')),
+                role TEXT NOT NULL CHECK(role IN ('super_admin','employee','mobile_lines_manager')),
                 status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
                 salt TEXT NOT NULL, password_hash TEXT NOT NULL,
+                internet_access INTEGER NOT NULL DEFAULT 1 CHECK(internet_access IN (0,1)),
+                mobile_access INTEGER NOT NULL DEFAULT 0 CHECK(mobile_access IN (0,1)),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
         elif 'email' not in _cols(c, 'users'):
             c.execute('ALTER TABLE users RENAME TO users_v1')
             c.execute('''CREATE TABLE users(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, email TEXT NOT NULL DEFAULT '',
-                role TEXT NOT NULL CHECK(role IN ('super_admin','employee')),
+                role TEXT NOT NULL CHECK(role IN ('super_admin','employee','mobile_lines_manager')),
                 status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
                 salt TEXT NOT NULL, password_hash TEXT NOT NULL,
+                internet_access INTEGER NOT NULL DEFAULT 1 CHECK(internet_access IN (0,1)),
+                mobile_access INTEGER NOT NULL DEFAULT 0 CHECK(mobile_access IN (0,1)),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
-            c.execute('''INSERT INTO users(id,username,email,role,status,salt,password_hash,created_at)
-                SELECT id,username,'',CASE role WHEN 'manager' THEN 'super_admin' ELSE 'employee' END,'active',salt,password_hash,created_at
+            c.execute('''INSERT INTO users(id,username,email,role,status,salt,password_hash,internet_access,mobile_access,created_at)
+                SELECT id,username,'',CASE role WHEN 'manager' THEN 'super_admin' ELSE 'employee' END,'active',salt,password_hash,1,
+                       CASE WHEN role='manager' THEN 1 ELSE 0 END,created_at
                 FROM users_v1''')
             c.execute('DROP TABLE users_v1')
+        else:
+            user_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()[0]
+            user_cols = _cols(c, 'users')
+            if 'mobile_lines_manager' not in user_sql or not {'internet_access', 'mobile_access'}.issubset(user_cols):
+                c.execute('''CREATE TABLE users_new(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE, email TEXT NOT NULL DEFAULT '',
+                    role TEXT NOT NULL CHECK(role IN ('super_admin','employee','mobile_lines_manager')),
+                    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled')),
+                    salt TEXT NOT NULL, password_hash TEXT NOT NULL,
+                    internet_access INTEGER NOT NULL DEFAULT 1 CHECK(internet_access IN (0,1)),
+                    mobile_access INTEGER NOT NULL DEFAULT 0 CHECK(mobile_access IN (0,1)),
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+                internet_expr = 'internet_access' if 'internet_access' in user_cols else "CASE WHEN role='mobile_lines_manager' THEN 0 ELSE 1 END"
+                mobile_expr = 'mobile_access' if 'mobile_access' in user_cols else "CASE WHEN role IN ('super_admin','mobile_lines_manager') THEN 1 ELSE 0 END"
+                status_expr = 'status' if 'status' in user_cols else "'active'"
+                created_expr = 'created_at' if 'created_at' in user_cols else 'CURRENT_TIMESTAMP'
+                c.execute('''INSERT INTO users_new(id,username,email,role,status,salt,password_hash,internet_access,mobile_access,created_at)
+                    SELECT id,username,email,role,%s,salt,password_hash,%s,%s,%s FROM users''' %
+                    (status_expr, internet_expr, mobile_expr, created_expr))
+                c.execute('DROP TABLE users')
+                c.execute('ALTER TABLE users_new RENAME TO users')
+
+        user_cols = _cols(c, 'users')
+        added_internet_edit = 'internet_edit' not in user_cols
+        added_mobile_edit = 'mobile_edit' not in user_cols
+        if added_internet_edit:
+            c.execute('ALTER TABLE users ADD COLUMN internet_edit INTEGER NOT NULL DEFAULT 0 CHECK(internet_edit IN (0,1))')
+        if added_mobile_edit:
+            c.execute('ALTER TABLE users ADD COLUMN mobile_edit INTEGER NOT NULL DEFAULT 0 CHECK(mobile_edit IN (0,1))')
+        c.execute("UPDATE users SET internet_access=1,internet_edit=1,mobile_access=1,mobile_edit=1 WHERE role='super_admin'")
+        if added_mobile_edit:
+            c.execute("UPDATE users SET mobile_access=1,mobile_edit=1 WHERE role='mobile_lines_manager'")
+
+        # ---- independent mobile branches and lines ----
+        c.execute('''CREATE TABLE IF NOT EXISTS mobile_branches(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT UNIQUE NOT NULL,
+            address TEXT NOT NULL DEFAULT '',
+            contact_name TEXT NOT NULL DEFAULT '',
+            contact_phone TEXT NOT NULL DEFAULT '',
+            notes TEXT NOT NULL DEFAULT '',
+            archived_at TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+        mobile_lines_exist = 'mobile_lines' in _tables(c)
+        if not mobile_lines_exist:
+            c.execute('''CREATE TABLE mobile_lines(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch_id INTEGER NOT NULL REFERENCES mobile_branches(id) ON DELETE CASCADE,
+                phone_number TEXT NOT NULL UNIQUE,
+                provider TEXT NOT NULL DEFAULT '',
+                subscription TEXT NOT NULL DEFAULT '',
+                package_details TEXT NOT NULL DEFAULT '',
+                package_cost REAL NOT NULL DEFAULT 0,
+                recharge_amount REAL NOT NULL DEFAULT 0,
+                renewal_date TEXT,
+                notes TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+        else:
+            mobile_fks = {r[2] for r in c.execute('PRAGMA foreign_key_list(mobile_lines)')}
+            mobile_cols = _cols(c, 'mobile_lines')
+            if 'branches' in mobile_fks:
+                # Keep existing mobile lines attached to their old branch names only when needed.
+                c.execute('''INSERT OR IGNORE INTO mobile_branches(id,name,address,contact_name,contact_phone,notes,archived_at,created_at)
+                    SELECT DISTINCT b.id,b.name,COALESCE(b.address,''),COALESCE(b.contact_name,''),COALESCE(b.contact_phone,''),
+                           COALESCE(b.notes,''),b.archived_at,COALESCE(b.created_at,CURRENT_TIMESTAMP)
+                    FROM branches b JOIN mobile_lines m ON m.branch_id=b.id''')
+                c.execute('''CREATE TABLE mobile_lines_new(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    branch_id INTEGER NOT NULL REFERENCES mobile_branches(id) ON DELETE CASCADE,
+                    phone_number TEXT NOT NULL UNIQUE,
+                    provider TEXT NOT NULL DEFAULT '',
+                    subscription TEXT NOT NULL DEFAULT '',
+                    package_details TEXT NOT NULL DEFAULT '',
+                    package_cost REAL NOT NULL DEFAULT 0,
+                    recharge_amount REAL NOT NULL DEFAULT 0,
+                    renewal_date TEXT,
+                    notes TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+                provider_expr = 'provider' if 'provider' in mobile_cols else "''"
+                c.execute(f'''INSERT INTO mobile_lines_new(id,branch_id,phone_number,provider,subscription,package_details,
+                              package_cost,recharge_amount,renewal_date,notes,created_at,updated_at)
+                              SELECT id,branch_id,phone_number,{provider_expr},subscription,package_details,
+                                     package_cost,recharge_amount,renewal_date,notes,created_at,updated_at
+                              FROM mobile_lines''')
+                c.execute('DROP TABLE mobile_lines')
+                c.execute('ALTER TABLE mobile_lines_new RENAME TO mobile_lines')
+            elif 'provider' not in mobile_cols:
+                c.execute("ALTER TABLE mobile_lines ADD COLUMN provider TEXT NOT NULL DEFAULT ''")
+        c.execute('CREATE INDEX IF NOT EXISTS idx_mobile_lines_branch ON mobile_lines(branch_id)')
+
+        # ---- single measured internet line bandwidth ----
+        line_cols = _cols(c, 'lines')
+        for col in ('download_mbps', 'upload_mbps'):
+            if col not in line_cols:
+                c.execute(f'ALTER TABLE lines ADD COLUMN {col} REAL NOT NULL DEFAULT 0')
+        if 'bandwidth_mbps' not in line_cols:
+            # Existing directional values are intentionally not combined or copied.
+            c.execute('ALTER TABLE lines ADD COLUMN bandwidth_mbps REAL NOT NULL DEFAULT 0')
+        if 'capacity_value' not in line_cols:
+            c.execute('ALTER TABLE lines ADD COLUMN capacity_value REAL NOT NULL DEFAULT 0')
+        if 'capacity_unit' not in line_cols:
+            c.execute("ALTER TABLE lines ADD COLUMN capacity_unit TEXT NOT NULL DEFAULT 'Mbps'")
+        for line in c.execute('SELECT id,connection_type,quota,bandwidth_mbps FROM lines').fetchall():
+            amount, unit = legacy_line_capacity(line['connection_type'], line['quota'], line['bandwidth_mbps'])
+            c.execute('UPDATE lines SET capacity_value=?,capacity_unit=? WHERE id=?', (amount, unit, line['id']))
+
+        # ---- independent mobile billing history ----
+        c.execute('''CREATE TABLE IF NOT EXISTS mobile_invoices(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            mobile_line_id INTEGER NOT NULL REFERENCES mobile_lines(id) ON DELETE CASCADE,
+            amount REAL NOT NULL DEFAULT 0,
+            due_date TEXT,
+            status TEXT NOT NULL DEFAULT 'unpaid' CHECK(status IN ('unpaid','paid')),
+            paid_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_mobile_invoices_due ON mobile_invoices(due_date,status)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_mobile_invoices_line ON mobile_invoices(mobile_line_id,id)')
+        c.execute('''CREATE TABLE IF NOT EXISTS mobile_payments(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            mobile_line_id INTEGER NOT NULL REFERENCES mobile_lines(id) ON DELETE CASCADE,
+            mobile_invoice_id INTEGER REFERENCES mobile_invoices(id) ON DELETE SET NULL,
+            paid_date TEXT NOT NULL,
+            amount REAL NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_mobile_payments_date ON mobile_payments(paid_date,id)')
 
         # ---- invoices ----
         c.execute('''CREATE TABLE IF NOT EXISTS invoices(
@@ -178,6 +328,7 @@ def ensure_schema():
     except Exception:
         c.rollback(); raise
     finally:
+        c.execute('PRAGMA foreign_keys=ON')
         c.close()
 
 def get_settings():

@@ -212,10 +212,18 @@ td strong{color:#283b34;font-size:11px;font-weight:740}
 .rtl .branch-meta,.rtl .renewal-days{text-align:start}
 @media(max-width:1250px){.kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.main-area{padding-left:25px;padding-right:25px}}
 @media(max-width:980px){.app-shell{grid-template-columns:1fr}.sidebar{position:fixed;left:0;top:0;width:270px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:15px 0 40px rgba(10,30,24,.2)}.sidebar.open{transform:translateX(0)}.sidebar-overlay.show{display:block;position:fixed;inset:0;background:rgba(14,34,28,.32);z-index:15}.rtl .sidebar{left:auto;right:0;transform:translateX(105%)}.rtl .sidebar.open{transform:translateX(0)}.mobile-menu{display:grid;place-items:center}.panel-grid,.lower-grid{grid-template-columns:1fr 1fr}.main-area{padding:0 23px 35px}}
-@media(max-width:720px){.topbar{height:70px;margin-bottom:23px}.topbar-right{gap:6px}.user-meta{display:none}.user-chip{padding:4px}.logout-btn{padding:0 9px}.page-heading{align-items:flex-start;flex-direction:column}.heading-actions{width:100%}.welcome-panel{align-items:flex-start;flex-direction:column;padding:22px}.welcome-actions{width:100%}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-grid,.lower-grid,.report-grid{grid-template-columns:1fr}.inline-stats{grid-template-columns:1fr 1fr 1fr}.main-area{padding-left:16px;padding-right:16px}}
+@media(max-width:720px){.topbar{height:70px;margin-bottom:23px}.topbar-right{gap:6px}.user-meta{display:none}.user-chip{padding:4px}.logout-btn{padding:0 9px}.page-heading{align-items:flex-start;flex-direction:column}.heading-actions{width:100%}.welcome-panel{align-items:flex-start;flex-direction:column;padding:22px}.welcome-actions{width:100%}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel-grid,.lower-grid,.report-grid,.dashboard-options{grid-template-columns:1fr}.inline-stats{grid-template-columns:1fr 1fr 1fr}.main-area{padding-left:16px;padding-right:16px}}
 @media(max-width:480px){.crumb{font-size:9px}.topbar{gap:8px}.topbar-right{margin-left:auto}.language-btn{padding:0 9px;font-size:10px}.logout-btn{font-size:10px}.page-heading h1{font-size:25px}.welcome-copy h2{font-size:21px}.welcome-panel{min-height:0}.kpi{padding:13px}.kpi-label{font-size:9px}.kpi-value{font-size:22px}.kpi-note{font-size:9px}.panel{padding:15px}.table-panel{padding:0}.table-panel .panel-head{padding:15px 14px 0}.table-toolbar{padding:0 14px 13px}.inline-stats{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.dialog{padding:17px}.auth-card{grid-template-columns:1fr;min-height:0;max-width:440px}.auth-side{padding:18px 21px}.auth-side-copy{margin:23px 0 9px}.auth-side-copy h2{font-size:21px}.auth-side-copy p{display:none}.auth-foot{display:none}.auth-main{padding:25px 22px}.auth-brand img{width:41px;height:41px}.auth-side-copy .kicker{display:none}}
 
 .is-employee .admin-only{display:none!important}
+.no-internet-edit .internet-edit-only{display:none!important}
+.no-mobile-edit .mobile-edit-only{display:none!important}
+.nav-section[hidden]{display:none}
+.dashboard-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.dashboard-option{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:180px;padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:var(--shadow-soft);text-align:start;color:var(--ink)}
+.dashboard-option:hover{border-color:#b9d1c8;transform:translateY(-2px)}
+.dashboard-option strong{font-size:18px}.dashboard-option span{font-size:12px;color:var(--muted)}
+.mobile-branch{margin-bottom:15px}
 .field textarea{width:100%;min-height:70px;border:1px solid #dfe7e2;border-radius:10px;padding:9px 11px;color:#263830;font:inherit;font-size:12px;outline:none;resize:vertical}
 .field input[type=checkbox]{width:auto;height:auto}
 .check-row{display:flex;align-items:center;gap:9px;font-size:12px;color:#43524c;padding:6px 0}
@@ -270,7 +278,7 @@ button.inv-chip:hover{border-color:#a8c5bb}
 <div class="auth-screen" id="authScreen" hidden>
   <div class="auth-card">
     <div class="auth-side"><div class="auth-brand"><img src="__KAMELIZER_LOGO__" alt="Kamelizer"><strong>kamelizer</strong></div>
-      <div class="auth-side-copy"><div class="kicker" data-i18n="welcomeKicker">WELCOME TO KAMELIZER</div><h2 data-i18n="authHeadline">Branches, lines and invoices in one place.</h2><p data-i18n="authText">Sign in to manage renewals and stay ahead of every due date.</p></div><div class="auth-foot">© Kamelizer · v2.0</div></div>
+      <div class="auth-side-copy"><div class="kicker" data-i18n="welcomeKicker">WELCOME TO KAMELIZER</div><h2 data-i18n="authHeadline">Branches, lines and invoices in one place.</h2><p data-i18n="authText">Sign in to manage renewals and stay ahead of every due date.</p></div><div class="auth-foot">© Kamelizer · v2.2</div></div>
     <form class="auth-main" id="authForm" onsubmit="return submitAuth(event)">
       <h2 id="authTitle">Sign in</h2><p id="authSub"></p>
       <div class="field" id="aEmailWrap" hidden><label data-i18n="email">Email</label><input id="aEmail" type="email" autocomplete="email"></div>
@@ -290,7 +298,10 @@ button.inv-chip:hover{border-color:#a8c5bb}
     <div class="brand"><img src="__KAMELIZER_LOGO__" alt="Kamelizer logo"><div class="brand-copy"><strong>kamelizer</strong><span>network workspace</span></div></div>
     <div class="nav-label" data-i18n="workspace">Workspace</div>
     <nav class="nav-list" aria-label="Main navigation">
-      <button class="nav-item active" data-page="overview"><span class="nav-icon">▦</span><span data-i18n="navOverview">Overview</span></button>
+      <button class="nav-item active" data-page="hub"><span class="nav-icon">▦</span><span data-i18n="navDashboards">Dashboards</span></button>
+      <div id="internetNav" class="nav-section" hidden>
+      <div class="nav-group" data-i18n="internetDashboard">Internet & Landline</div>
+      <button class="nav-item" data-page="overview"><span class="nav-icon">▦</span><span data-i18n="navOverview">Overview</span></button>
       <button class="nav-item" data-page="branches"><span class="nav-icon">⌂</span><span data-i18n="navBranches">Branches</span></button>
       <button class="nav-item" data-page="lines"><span class="nav-icon">⌁</span><span data-i18n="navLines">Lines</span></button>
       <button class="nav-item" data-page="invoices"><span class="nav-icon">▤</span><span data-i18n="navInvoices">Invoices</span></button>
@@ -302,10 +313,19 @@ button.inv-chip:hover{border-color:#a8c5bb}
       <button class="nav-item admin-only" data-page="recipients"><span class="nav-icon">✉</span><span data-i18n="navRecipients">Alert recipients</span></button>
       <button class="nav-item admin-only" data-page="email"><span class="nav-icon">⚙</span><span data-i18n="navEmail">Email settings</span></button>
       <button class="nav-item admin-only" data-page="history"><span class="nav-icon">≣</span><span data-i18n="navHistory">Notification history</span></button>
+      </div>
+      <div id="mobileNav" class="nav-section" hidden>
+      <div class="nav-group" data-i18n="mobileDashboard">Company Mobile Phones</div>
+      <button class="nav-item" data-page="mobile"><span class="nav-icon">▤</span><span data-i18n="mobileLines">Mobile lines</span></button>
+      <button class="nav-item" data-page="mobile-branches"><span class="nav-icon">⌂</span><span data-i18n="mobileBranches">Mobile branches</span></button>
+      <button class="nav-item" data-page="mobile-invoices"><span class="nav-icon">▧</span><span data-i18n="mobileInvoices">Mobile invoices</span></button>
+      <button class="nav-item" data-page="mobile-payments"><span class="nav-icon">◷</span><span data-i18n="mobilePayments">Mobile payments</span></button>
+      <button class="nav-item" data-page="mobile-reports"><span class="nav-icon">◩</span><span data-i18n="mobileReports">Mobile reports</span></button>
+      </div>
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="workspace-note"><div class="workspace-note-top"><span class="live-dot"></span><span data-i18n="workspaceReady">Workspace ready</span></div><small id="roleNote"></small></div>
-    <div class="sidebar-footer"><span>© Kamelizer</span><span>v2.0</span></div>
+    <div class="sidebar-footer"><span>© Kamelizer</span><span>v2.2</span></div>
   </aside>
   <main class="main-area">
     <header class="topbar">
@@ -325,7 +345,7 @@ button.inv-chip:hover{border-color:#a8c5bb}
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={branches:[],lines:[],invoices:[],payments:[],today:''},me=null,lang='en',page='overview',arg=null,flash=null,showArchived=false;
+let S={branches:[],lines:[],invoices:[],payments:[],today:'',mobile_lines:[],mobile_branches:[],mobile_invoices:[],mobile_payments:[]},me=null,lang='en',page='hub',mode='hub',arg=null,flash=null,showArchived=false;
 try{lang=localStorage.getItem('kz_lang')||'en'}catch(e){}
 const T={};function D(k,en,ar){T[k]={en,ar}}
 const t=k=>(T[k]&&(T[k][lang]||T[k].en))||k;
@@ -334,8 +354,13 @@ D('welcomeKicker','WELCOME TO KAMELIZER','مرحباً بك في كاميليز�
 D('email','Email','البريد الإلكتروني');D('username','Username','اسم المستخدم');D('password','Password','كلمة المرور');D('signIn','Sign in','تسجيل الدخول');D('signOut','Sign out','تسجيل الخروج');
 D('setupTitle','Create the Super Admin','إنشاء حساب Super Admin');D('setupSub','First run on this trusted local copy.','أول تشغيل على هذه النسخة المحلية الموثوقة.');D('create','Create account','إنشاء الحساب');
 D('workspace','WORKSPACE','مساحة العمل');D('navOverview','Overview','نظرة عامة');D('navBranches','Branches','الفروع');D('navLines','Lines','الخطوط');D('navInvoices','Invoices','الفواتير');D('navPayments','Payments','المدفوعات');D('navReports','Reports','التقارير');
+D('navDashboards','Dashboards','لوحات التحكم');D('internetDashboard','Internet & Landline Dashboard','لوحة الإنترنت والخطوط الأرضية');D('mobileDashboard','Company Mobile Phones Dashboard','لوحة هواتف الشركة المحمولة');D('mobileLines','Mobile lines','خطوط الهاتف المحمول');D('hubTitle','Company dashboards','لوحات الشركة');D('hubSub','Choose a dashboard to continue. Your access depends on your account permissions.','اختر لوحة التحكم للمتابعة. يعتمد الوصول على صلاحيات حسابك.');D('hubInternetDesc','Manage branch internet connections, landlines, invoices and renewals.','إدارة اتصالات الإنترنت والخطوط الأرضية والفواتير والتجديدات حسب الفرع.');D('hubMobileDesc','Manage company mobile numbers, subscriptions, package costs and recharges.','إدارة أرقام الهواتف المحمولة والاشتراكات وتكاليف الباقات والشحنات.');D('mobileNumber','Mobile phone number','رقم الهاتف المحمول');D('subscription','Subscription / package','الاشتراك / الباقة');D('packageDetails','Package details','تفاصيل الباقة');D('packageCost','Package cost','تكلفة الباقة');D('rechargeAmount','Recharge amount','مبلغ الشحن');D('renewalDate','Renewal / recharge date','تاريخ التجديد / الشحن');D('addMobileLine','Add mobile line','إضافة خط محمول');D('editMobileLine','Edit mobile line','تعديل خط محمول');D('noMobileLines','No mobile lines yet.','لا توجد خطوط محمول بعد.');D('noMobileLinesInBranch','No mobile lines assigned to this branch.','لا توجد خطوط محمول مخصصة لهذا الفرع.');D('noMobileBranches','No company branches available.','لا توجد فروع للشركة.');D('roleMobileManager','Mobile Lines Manager','مسؤول خطوط الهاتف المحمول');D('mobileAccess','Mobile dashboard access','الوصول إلى لوحة الهاتف المحمول');D('internetAccess','Internet & Landline dashboard access','الوصول إلى لوحة الإنترنت والخط الأرضي');D('accessRules','Dashboard access','صلاحيات لوحات التحكم');D('lineBandwidth','Line bandwidth (Mbps)','سرعة الخط (Mbps)');D('totalBandwidth','Bandwidth-based line speed','سرعة الخطوط المحسوبة حسب Mbps');D('bandwidthBasedMbps','Bandwidth-based line speed (Mbps)','سرعة الخطوط المحسوبة حسب Mbps');D('quotaGBTotal','Total quota (GB)','إجمالي الحصة (GB)');D('internetMonthlyCost','Monthly Internet cost','تكلفة الإنترنت الشهرية');D('internetCostMbps','Cost per Mbps for bandwidth-based lines / month','تكلفة Mbps للخطوط حسب السرعة شهرياً');D('costPerGB','Cost per GB for quota-based lines / month','تكلفة GB لخطوط الحصة شهرياً');D('bandwidthBasedCost','Cost for bandwidth-based lines','تكلفة الخطوط حسب السرعة');D('quotaBasedCost','Cost for quota-based lines','تكلفة الخطوط حسب الحصة');D('internetValueTitle','Internet bandwidth, quota and cost by branch','سرعة وحصة الإنترنت وتكلفته حسب الفرع');D('internetValueSub','Unlimited lines are costed per Mbps. ADSL, FTTH, 4G and VDSL lines with a numeric quota are costed per GB. Other connection types use Mbps. Landline invoices are excluded.','تُحسب الخطوط غير المحدودة لكل Mbps. وتُحسب خطوط ADSL وFTTH و4G وVDSL ذات الحصة الرقمية لكل GB. الأنواع الأخرى تُحسب حسب Mbps. لا تدخل فواتير الأرضي.');
+D('mobileInvoices','Mobile invoices','فواتير المحمول');D('mobilePayments','Mobile payments','مدفوعات المحمول');D('mobileReports','Mobile reports','تقارير المحمول');D('mobileBillingSub','Separate mobile subscription billing and payment history.','فواتير ودفعات اشتراكات الهاتف المحمول بشكل مستقل.');D('monthlyPackageCost','Monthly package cost','تكلفة الباقة الشهرية');D('addMobileInvoice','Add mobile invoice','إضافة فاتورة محمول');D('editMobileInvoice','Edit mobile invoice','تعديل فاتورة محمول');D('noMobileInvoices','No mobile invoices recorded.','لا توجد فواتير محمول مسجلة.');D('mobileInvoice','Mobile invoice','فاتورة محمول');D('mobilePaid','Paid','مدفوعة');D('mobileUnpaid','Unpaid','غير مدفوعة');D('nextMobileCycle','Start next billing cycle (+1 month)','بدء دورة الفوترة التالية (+شهر)');D('recordMobilePayment','Record mobile payment','تسجيل دفعة محمول');D('mobilePaymentHistory','Mobile payment history','سجل دفعات المحمول');D('noMobilePayments','No mobile payments recorded.','لا توجد دفعات محمول مسجلة.');D('mobileMonthlyTotal','Monthly package cost','إجمالي تكلفة الباقات الشهرية');D('mobileRechargeTotal','Recharge amounts','مبالغ الشحن');D('mobileBilledTotal','Billed total','إجمالي الفواتير');D('mobilePaidTotal','Paid invoices','الفواتير المدفوعة');D('mobileUnpaidTotal','Unpaid invoices','الفواتير غير المدفوعة');D('mobilePaymentTotal','Recorded payments','الدفعات المسجلة');
+D('mobileBranches','Branches','الفروع');D('addMobileBranch','Add branch','إضافة فرع');D('editMobileBranch','Edit branch','تعديل الفرع');D('mobileProvider','Mobile provider','شركة الاتصالات');D('chooseProvider','Choose a provider','اختر شركة الاتصالات');D('noMobileBranches','No branches yet. Add a branch to assign mobile lines.','لا توجد فروع بعد. أضف فرعاً لتخصيص خطوط المحمول.');D('delMobileBranchTitle','Delete branch','حذف الفرع');D('delMobileBranchMsg','Delete “{name}” and its {lines} mobile line(s), invoices, and payment history? This cannot be undone. Internet branches and lines are not affected.','حذف «{name}» وخطوط المحمول ({lines}) وفواتيرها وسجل دفعاتها نهائياً؟ لا يمكن التراجع. لن تتأثر فروع وخطوط الإنترنت.');D('mobileBranchSub','Manage these branches independently from Internet & Landline branches.','إدارة هذه الفروع بشكل مستقل عن فروع الإنترنت والخط الأرضي.');
+D('quotaGb','Monthly quota (GB)','الحصة الشهرية (GB)');D('quotaGbHint','Enter a number in GB; unlimited lines use Mbps instead.','أدخل قيمة بالـGB؛ الخطوط غير المحدودة تُحسب باستخدام Mbps.');D('quotaGBTotal','Total monthly quota','إجمالي الحصة الشهرية');D('costPerGB','Internet cost per GB / month','تكلفة GB إنترنت شهرياً');D('quotaBasedCost','Cost of quota-based lines','تكلفة خطوط الباقة');D('bandwidthBasedCost','Cost of bandwidth-based lines','تكلفة الخطوط حسب السرعة');D('noQuota','Enter a numeric quota in GB to calculate cost per GB.','أدخل الحصة بالـGB لحساب تكلفة كل GB.');
 D('navAdmin','ADMINISTRATION','الإدارة');D('navUsers','Users','المستخدمون');D('navAlerts','Renewal alerts','تنبيهات التجديد');D('navRecipients','Alert recipients','مستلمو التنبيهات');D('navEmail','Email settings','إعدادات البريد');D('navHistory','Notification history','سجل التنبيهات');
-D('workspaceReady','Workspace ready','مساحة العمل جاهزة');D('roleAdmin','Super Admin','Super Admin');D('roleEmployee','Employee','Employee');D('noteAdmin','Full control','تحكم كامل');D('noteEmp','View only','مشاهدة فقط');
+D('workspaceReady','Workspace ready','مساحة العمل جاهزة');D('roleAdmin','Super Admin','Super Admin');D('roleEmployee','Employee','Employee');D('noteAdmin','Full control','تحكم كامل');D('noteEmp','View only','مشاهدة فقط');D('noteMobileManager','Full mobile control; Internet access is independently configurable.','تحكم كامل في المحمول؛ ويمكن تحديد صلاحية الإنترنت بشكل مستقل.');D('noBandwidth','Set line bandwidth to calculate cost per Mbps.','أدخل سرعة الخط لحساب تكلفة كل Mbps.');
+D('lineCapacity','Line capacity','سعة الخط');D('lineBandwidth','Line capacity','سعة الخط');D('measurementUnit','Measurement unit','وحدة القياس');D('quotaGb','Capacity (GB)','السعة (GB)');D('quotaGbHint','Choose GB for data allowance or Mbps for line speed.','اختر GB لسعة البيانات أو Mbps لسرعة الخط.');D('quotaGBTotal','Total capacity (GB)','إجمالي السعة (GB)');D('bandwidthBasedMbps','Total line bandwidth (Mbps)','إجمالي سرعة الخطوط (Mbps)');D('bandwidthBasedCost','Cost allocated to Mbps lines','تكلفة الخطوط بوحدة Mbps');D('quotaBasedCost','Cost allocated to GB lines','تكلفة الخطوط بوحدة GB');D('internetValueTitle','Internet capacity and monthly cost by branch','سعة الإنترنت وتكلفته الشهرية حسب الفرع');D('internetBandwidthTitle','Bandwidth-based lines (Mbps) by branch','خطوط السرعة (Mbps) حسب الفرع');D('internetQuotaTitle','Quota-based lines (GB) by branch','خطوط الحصة (GB) حسب الفرع');D('internetBandwidthSub','Only branches with Mbps-based lines appear here. Cost per Mbps is the Internet bill for those lines divided by their total Mbps.','تظهر هنا الفروع التي لديها خطوط مقاسة بـMbps فقط. تكلفة Mbps هي فواتير الإنترنت لهذه الخطوط مقسومة على إجمالي سرعتها.');D('internetQuotaSub','Only branches with GB quota lines appear here. Cost per GB is the Internet bill for those lines divided by their total GB quota.','تظهر هنا الفروع التي لديها خطوط بحصة GB فقط. تكلفة GB هي فواتير الإنترنت لهذه الخطوط مقسومة على إجمالي حصتها بالـGB.');D('noBandwidthLines','No bandwidth-based lines to report.','لا توجد خطوط سرعة لعرضها.');D('noQuotaLines','No quota-based lines to report.','لا توجد خطوط حصة لعرضها.');D('noQuota','Enter the GB capacity to calculate cost per GB.','أدخل السعة بالـGB لحساب التكلفة لكل GB.');D('noBandwidth','Enter the Mbps capacity to calculate cost per Mbps.','أدخل السعة بالـMbps لحساب التكلفة لكل Mbps.');D('internetValueSub','The report separates bandwidth (Mbps) and quota (GB) lines into different tables. Internet invoice amounts are assigned to each line’s selected unit; landline invoices are excluded.','يفصل التقرير خطوط السرعة (Mbps) عن خطوط الحصة (GB) في جدولين مستقلين. تُحتسب فواتير الإنترنت حسب الوحدة المحددة لكل خط، ولا تدخل فواتير الخط الأرضي.');D('permissionNone','No access','بدون صلاحية');D('permissionView','View','مشاهدة');D('permissionEdit','Edit','تعديل');D('internetPermission','Internet & Landline permission','صلاحية الإنترنت والخط الأرضي');D('mobilePermission','Mobile dashboard permission','صلاحية لوحة المحمول');D('notePermissions','Dashboard permissions are assigned separately.','صلاحيات كل لوحة تحكم محددة بشكل مستقل.');D('roleChangeNote','Choose No access, View, or Edit separately for each dashboard. Super Admin always has full access to both.','اختر بدون صلاحية أو مشاهدة أو تعديل لكل لوحة بشكل مستقل. يملك Super Admin صلاحية كاملة للوحتي التحكم.');D('userInternetAccess','Internet & Landline','الإنترنت والخط الأرضي');D('userMobileAccess','Mobile phones','هواتف المحمول');
 D('save','Save','حفظ');D('cancel','Cancel','إلغاء');D('close','Close','إغلاق');D('edit','Edit','تعديل');D('delete','Delete','حذف');D('archive','Archive','أرشفة');D('restore','Restore','استعادة');D('add','Add','إضافة');D('confirm','Confirm','تأكيد');D('back','← Back','→ رجوع');D('yes','Yes','نعم');D('actions','Actions','الإجراءات');D('none','—','—');
 D('saved','Saved.','تم الحفظ.');D('deleted','Deleted.','تم الحذف.');D('showArchived','Show archived','إظهار المؤرشف');D('archivedTag','Archived','مؤرشف');D('egp','EGP','ج.م');D('loading','Loading…','جارٍ التحميل…');
 D('search','Search…','بحث…');D('allBranches','All branches','كل الفروع');D('allProviders','All providers','كل المزودين');D('allStatuses','All statuses','كل الحالات');D('allTypes','All types','كل الأنواع');D('exportCsv','Export CSV','تصدير CSV');
@@ -354,7 +379,7 @@ D('branchOverview','Branches','الفروع');D('linesCount','{n} lines','{n} خ
 D('brTitle','Branches','الفروع');D('brSub','Each branch has its own page with its lines, invoices and renewal dates.','لكل فرع صفحة خاصة بخطوطه وفواتيره ومواعيد تجديده.');D('addBranch','Add branch','إضافة فرع');D('editBranch','Edit branch','تعديل الفرع');
 D('branchName','Branch name','اسم الفرع');D('address','Address','العنوان');D('contactName','Contact person','الشخص المسؤول');D('contactPhone','Contact phone','هاتف التواصل');
 D('invoicesCount','Invoices','الفواتير');D('nextRenewal','Next renewal','التجديد القادم');D('noBranches','No branches yet.','لا توجد فروع بعد.');
-D('delBranchTitle','Delete branch','حذف الفرع');D('delBranchMsg','Deleting “{name}” permanently removes its {l} line(s), {i} invoice(s) and their payment records. Alerts for them stop. This cannot be undone. Consider Archive instead.','حذف «{name}» سيمسح نهائياً {l} خط و{i} فاتورة وسجلات دفعها، وتتوقف التنبيهات الخاصة بها. لا يمكن التراجع. فكّر في الأرشفة بدلاً من الحذف.');
+D('delBranchTitle','Delete branch','حذف الفرع');D('delBranchMsg','Deleting “{name}” permanently removes its {l} Internet line(s), {i} invoice(s), and payment records. Alerts for them stop. This cannot be undone. Consider Archive instead.','حذف «{name}» سيمسح نهائياً {l} خط إنترنت و{i} فاتورة وسجلات دفعها، وتتوقف التنبيهات الخاصة بها. لا يمكن التراجع. فكّر في الأرشفة بدلاً من الحذف.');
 D('archBranchTitle','Archive branch','أرشفة الفرع');D('archBranchMsg','“{name}” will be hidden and its invoices will no longer trigger alerts. You can restore it later.','سيتم إخفاء «{name}» وتتوقف تنبيهات فواتيره. يمكنك استعادته لاحقاً.');
 D('brLines','Internet lines','خطوط الإنترنت');D('brLinesSub','Lines of this branch with their independent Internet and Landline invoices.','خطوط الفرع مع فاتورة الإنترنت وفاتورة الأرضي بشكل مستقل.');D('addLine','Add line','إضافة خط');D('editLine','Edit line','تعديل الخط');D('noLines','No lines found.','لا توجد خطوط.');
 D('delLineTitle','Delete line','حذف الخط');D('delLineMsg','Deleting this line also deletes its invoices and payment records. This cannot be undone. Consider Archive instead.','حذف الخط يحذف فواتيره وسجلات دفعه أيضاً. لا يمكن التراجع. فكّر في الأرشفة.');
@@ -386,10 +411,14 @@ D('testTo','Send test email to','إرسال بريد تجريبي إلى');D('se
 /* history */
 D('hiTitle','Notification history','سجل التنبيهات');D('hiSub','Every email attempt, with its result.','كل محاولة إرسال ونتيجتها.');D('when','When','الوقت');D('recipient','Recipient','المستلم');D('result','Result','النتيجة');D('sent','Sent','أُرسل');D('failed','Failed','فشل');D('retry','Retry','إعادة المحاولة');D('error','Error','الخطأ');D('windowD','Window','الفترة');D('noHistory','No notifications yet.','لا توجد تنبيهات بعد.');D('testKind','test','تجريبي');D('retryOk','Delivered on retry.','تم الإرسال عند إعادة المحاولة.');
 D('backupBtn','Download backup','تنزيل نسخة احتياطية');D('lineAdded','Line created.','تم إنشاء الخط.');
-D('roleChangeNote','Employee = view only. Super Admin = full control.','Employee = مشاهدة فقط. Super Admin = تحكم كامل.');D('typeToConfirm','Confirm','تأكيد');
+D('roleChangeNote','Choose the user role and the dashboards they can access. Super Admin has full access to both.','اختر دور المستخدم ولوحات التحكم التي يمكنه الوصول إليها. لدى Super Admin صلاحية كاملة للوحتي التحكم.');D('typeToConfirm','Confirm','تأكيد');
 D('noData','No data','لا توجد بيانات');D('provUnknown','Unknown','غير محدد');
 /* ---------- core helpers ---------- */
 const isAdmin=()=>me&&me.role==='super_admin';
+const canSeeInternet=()=>!!me&&(isAdmin()||me.internet_access);
+const canSeeMobile=()=>!!me&&(isAdmin()||me.mobile_access);
+const canEditInternet=()=>!!me&&(isAdmin()||me.internet_edit);
+const canEditMobile=()=>!!me&&(isAdmin()||me.mobile_edit);
 async function api(path,body){
   const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
   const r=await fetch(path,o);let d={};try{d=await r.json()}catch(e){}
@@ -407,10 +436,10 @@ const invMap=()=>{const m={};S.invoices.forEach(i=>{(m[i.line_id]=m[i.line_id]||
 const lineById=id=>S.lines.find(l=>l.id===id);const branchById=id=>S.branches.find(b=>b.id===id);
 function invState(i){if(i.status==='paid')return 'paid';const d=daysUntil(i.due_date);if(d!==null&&d<0)return 'overdue';if(d!==null&&d<=7)return 'soon';return 'unpaid'}
 function invChip(i,lineId,type){
-  if(!i)return isAdmin()?`<button class="inv-add" onclick="openInvoice(${lineId},'${type}')">${t('addInvoice')}</button>`:'<span style="color:#aab4af">—</span>';
+  if(!i)return canEditInternet()?`<button class="inv-add" onclick="openInvoice(${lineId},'${type}')">${t('addInvoice')}</button>`:'<span style="color:#aab4af">—</span>';
   const st=invState(i);const lab=st==='paid'?t('paid'):st==='overdue'?t('overdue'):st==='soon'?t('dueSoon'):t('unpaid');
   const inner=`${esc(fmtMoney(i.amount))} · ${fmtDate(i.due_date)}<small>${lab}${i.status!=='paid'&&i.due_date?' · '+esc(dueText(daysUntil(i.due_date))):''}</small>`;
-  return isAdmin()?`<button class="inv-chip ${st}" onclick="openInvoice(${lineId},'${type}')">${inner}</button>`:`<span class="inv-chip ${st}">${inner}</span>`}
+  return canEditInternet()?`<button class="inv-chip ${st}" onclick="openInvoice(${lineId},'${type}')">${inner}</button>`:`<span class="inv-chip ${st}">${inner}</span>`}
 const activeBranches=()=>S.branches.filter(b=>!b.archived_at);
 const visBranches=()=>showArchived?S.branches:activeBranches();
 const lineVisible=l=>{const b=branchById(l.branch_id);return showArchived||(!l.archived_at&&b&&!b.archived_at)};
@@ -459,32 +488,188 @@ async function boot(){
   const s=await api('/api/session');
   if(s.setup_required){applyLang();return showAuth(true)}
   if(!s.authenticated){applyLang();return showAuth(false)}
-  me=s.user;document.body.classList.toggle('is-employee',!isAdmin());$('authScreen').hidden=true;$('appShell').hidden=false;applyLang();
+  me=s.user;document.body.classList.toggle('is-employee',!isAdmin());document.body.classList.toggle('no-internet-edit',!canEditInternet());document.body.classList.toggle('no-mobile-edit',!canEditMobile());$('authScreen').hidden=true;$('appShell').hidden=false;applyLang();
   $('userName').textContent=me.username;$('userAvatar').textContent=me.username.slice(0,2).toUpperCase();
   await loadData();routeFromHash()}
-async function loadData(){S=await api('/api/data')}
-function setUserChips(){$('userRole').textContent=t(isAdmin()?'roleAdmin':'roleEmployee');$('roleNote').textContent=t(isAdmin()?'noteAdmin':'noteEmp')}
-const TITLES={overview:'navOverview',branches:'navBranches',branch:'navBranches',lines:'navLines',invoices:'navInvoices',payments:'navPayments',reports:'navReports',users:'navUsers',alerts:'navAlerts',recipients:'navRecipients',email:'navEmail',history:'navHistory'};
+async function loadData(){S={branches:[],lines:[],invoices:[],payments:[],today:new Date().toISOString().slice(0,10),mobile_lines:[],mobile_branches:[],mobile_invoices:[],mobile_payments:[]};if(canSeeInternet())Object.assign(S,await api('/api/data'))}
+async function loadMobileData(){const d=await api('/api/mobile-data');S.mobile_lines=d.mobile_lines;S.mobile_branches=d.branches;S.mobile_invoices=d.mobile_invoices;S.mobile_payments=d.mobile_payments;S.today=d.today}
+function setUserChips(){
+  const rk=me.role==='super_admin'?'roleAdmin':me.role==='mobile_lines_manager'?'roleMobileManager':'roleEmployee';
+  $('userRole').textContent=t(rk);$('roleNote').textContent=t(isAdmin()?'noteAdmin':'notePermissions');
+  $('internetNav').hidden=mode!=='internet'||!canSeeInternet();$('mobileNav').hidden=mode!=='mobile'||!canSeeMobile()
+}
+const TITLES={hub:'navDashboards',overview:'navOverview',branches:'navBranches',branch:'navBranches',lines:'navLines',invoices:'navInvoices',payments:'navPayments',reports:'navReports',users:'navUsers',alerts:'navAlerts',recipients:'navRecipients',email:'navEmail',history:'navHistory',mobile:'mobileLines','mobile-branches':'mobileBranches','mobile-branch':'mobileBranches','mobile-invoices':'mobileInvoices','mobile-payments':'mobilePayments','mobile-reports':'mobileReports'};
 const ADMIN_PAGES=['users','alerts','recipients','email','history'];
-function navigate(p,a){if(ADMIN_PAGES.includes(p)&&!isAdmin())p='overview';page=p;arg=a??null;
-  location.hash=p==='branch'?'branch-'+a:(p==='overview'?'':p);flash=null;render();$('sidebar').classList.remove('open');$('sidebarOverlay').classList.remove('show');window.scrollTo(0,0)}
+function goDashboard(which){mode=which;page=which==='mobile'?'mobile':which==='internet'?'overview':'hub';arg=null;location.hash=which==='hub'?'hub':which==='mobile'?'mobile':'overview';render();$('sidebar').classList.remove('open');$('sidebarOverlay').classList.remove('show')}
+function navigate(p,a){
+  if(p==='hub'){goDashboard('hub');return}
+  if(p==='mobile'||p.startsWith('mobile-')){if(!canSeeMobile()){goDashboard('hub');return}mode='mobile'}
+  else {if(!canSeeInternet()){goDashboard('hub');return}mode='internet'}
+  if(ADMIN_PAGES.includes(p)&&!isAdmin())p='hub';
+  page=p;arg=a??null;location.hash=p==='branch'?'branch-'+a:p==='mobile-branch'?'mobile-branch-'+a:(p==='hub'?'hub':p==='overview'?'overview':p);
+  flash=null;render();$('sidebar').classList.remove('open');$('sidebarOverlay').classList.remove('show');window.scrollTo(0,0)}
 function routeFromHash(){const h=location.hash.replace('#','');let m;
-  if(m=h.match(/^branch-(\d+)$/)){page='branch';arg=+m[1]}
-  else if(m=h.match(/^line-(\d+)$/)){const l=lineById(+m[1]);if(l){page='branch';arg=l.branch_id;flash=l.id}else page='overview'}
-  else if(h&&TITLES[h]&&h!=='branch'){page=h;arg=null}else{page='overview';arg=null}
-  if(ADMIN_PAGES.includes(page)&&!isAdmin())page='overview';render()}
+  if(h==='hub'||!h){mode='hub';page='hub';arg=null}
+  else if(m=h.match(/^mobile-branch-(\d+)$/)){mode='mobile';page='mobile-branch';arg=+m[1]}
+  else if(h==='mobile'||h.startsWith('mobile-')){mode='mobile';page=h;arg=null}
+  else if(m=h.match(/^branch-(\d+)$/)){mode='internet';page='branch';arg=+m[1]}
+  else if(m=h.match(/^line-(\d+)$/)){const l=lineById(+m[1]);if(l){mode='internet';page='branch';arg=l.branch_id;flash=l.id}else{mode='hub';page='hub'}}
+  else if(h&&TITLES[h]&&h!=='branch'){mode=h.startsWith('mobile-')?'mobile':'internet';page=h;arg=null}
+  else{mode='hub';page='hub';arg=null}
+  if(mode==='internet'&&!canSeeInternet()||mode==='mobile'&&!canSeeMobile()||ADMIN_PAGES.includes(page)&&!isAdmin()){mode='hub';page='hub';arg=null}
+  render()}
 window.addEventListener('hashchange',()=>{if(me)routeFromHash()});
 async function render(){setUserChips();
-  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='branch'?'branches':page)));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===(page==='branch'?'branches':page==='mobile-branch'?'mobile-branches':page)));
   $('crumb').textContent='KAMELIZER / '+t(TITLES[page]||'navOverview').toUpperCase();
-  const R={overview:pOverview,branches:pBranches,branch:pBranch,lines:pLines,invoices:pInvoices,payments:pPayments,reports:pReports,users:pUsers,alerts:pAlerts,recipients:pRecipients,email:pEmail,history:pHistory}[page]||pOverview;
+  if(mode==='mobile'&&canSeeMobile()){try{await loadMobileData()}catch(e){$('content').innerHTML=`<div class="note-box bad">${esc(e.message)}</div>`;return}}
+  const R={hub:pHub,overview:pOverview,branches:pBranches,branch:pBranch,lines:pLines,invoices:pInvoices,payments:pPayments,reports:pReports,users:pUsers,alerts:pAlerts,recipients:pRecipients,email:pEmail,history:pHistory,mobile:pMobile,'mobile-branches':pMobileBranches,'mobile-branch':pMobileBranch,'mobile-invoices':pMobileInvoices,'mobile-payments':pMobilePayments,'mobile-reports':pMobileReports}[page]||pHub;
   try{await R()}catch(e){$('content').innerHTML=`<div class="note-box bad">${esc(e.message)}</div>`}}
 async function reload(){await loadData();await render()}
 const head=(eyebrow,title,sub,actions='')=>`<div class="page-heading"><div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1><p>${esc(sub||'')}</p></div><div class="heading-actions">${actions}</div></div>`;
 const addBtn=(label,fn)=>`<button class="btn admin-only" type="button" onclick="${fn}"><span class="btn-icon">＋</span><span>${esc(label)}</span></button>`;
+const internetAddBtn=(label,fn)=>`<button class="btn internet-edit-only" type="button" onclick="${fn}"><span class="btn-icon">＋</span><span>${esc(label)}</span></button>`;
+const mobileAddBtn=(label,fn)=>`<button class="btn mobile-edit-only" type="button" onclick="${fn}"><span class="btn-icon">＋</span><span>${esc(label)}</span></button>`;
 const archToggle=()=>`<label class="check-row" style="padding:0"><input type="checkbox" ${showArchived?'checked':''} onchange="showArchived=this.checked;render()"> ${t('showArchived')}</label>`;
 const statusKey=s=>({Open:'open',Suspended:'suspended',Closed:'closed'}[s]||'review');
 const lineStatusPill=s=>`<span class="status-pill ${statusKey(s)}">${esc(t({Open:'open',Suspended:'suspended',Closed:'closed'}[s]||'notSet'))}</span>`;
+
+/* ---------- dashboard hub ---------- */
+function pHub(){
+  const cards=[];
+  if(canSeeInternet())cards.push(`<button class="dashboard-option" onclick="goDashboard('internet')"><strong>${t('internetDashboard')}</strong><span>${t('hubInternetDesc')}</span></button>`);
+  if(canSeeMobile())cards.push(`<button class="dashboard-option" onclick="goDashboard('mobile')"><strong>${t('mobileDashboard')}</strong><span>${t('hubMobileDesc')}</span></button>`);
+  $('content').innerHTML=head('KAMELIZER',t('hubTitle'),t('hubSub'))+`<div class="dashboard-options">${cards.join('')}</div>`;
+}
+
+/* ---------- mobile lines ---------- */
+function mobileLineTable(lines,withBranch){
+  const rows=lines.map(l=>`<tr>${withBranch?`<td><a href="#mobile-branch-${l.branch_id}" style="color:var(--teal);font-weight:700;text-decoration:none">${esc(l.branch)}</a></td>`:''}<td><span class="ltr">${esc(l.phone_number)}</span></td><td>${esc(l.provider||'—')}</td><td><strong>${esc(l.subscription)}</strong>${l.package_details?`<div class="branch-meta">${esc(l.package_details)}</div>`:''}</td><td>${esc(fmtMoney(l.package_cost))}</td><td>${esc(fmtMoney(l.recharge_amount))}</td><td>${fmtDate(l.renewal_date)}</td><td>${esc(l.notes||'—')}</td><td class="mobile-edit-only"><div class="row-actions"><button class="btn secondary small" onclick="openMobileLineForm(${l.id})">${t('edit')}</button><button class="btn danger small" onclick="deleteMobileLine(${l.id})">${t('delete')}</button></div></td></tr>`).join('');
+  return `<div class="table-scroll"><table style="min-width:${withBranch?1180:1020}px"><thead><tr>${withBranch?`<th>${t('branch')}</th>`:''}<th>${t('mobileNumber')}</th><th>${t('mobileProvider')}</th><th>${t('subscription')}</th><th>${t('packageCost')}</th><th>${t('rechargeAmount')}</th><th>${t('renewalDate')}</th><th>${t('notes')}</th><th class="mobile-edit-only">${t('actions')}</th></tr></thead><tbody>${rows||`<tr><td colspan="${withBranch?9:8}" class="table-empty">${t(withBranch?'noMobileLines':'noMobileLinesInBranch')}</td></tr>`}</tbody></table></div>`;
+}
+function pMobile(){
+  const lines=S.mobile_lines.filter(l=>showArchived||!l.branch_archived_at);
+  $('content').innerHTML=head('KAMELIZER',t('mobileLines'),t('hubMobileDesc'),`${S.mobile_branches.some(b=>!b.archived_at)?mobileAddBtn(t('addMobileLine'),'openMobileLineForm()'):''}<button class="btn secondary" onclick="navigate('mobile-branches')">${t('mobileBranches')}</button><button class="btn secondary" onclick="navigate('mobile-invoices')">${t('mobileInvoices')}</button><button class="btn secondary" onclick="navigate('mobile-payments')">${t('mobilePayments')}</button><button class="btn secondary" onclick="navigate('mobile-reports')">${t('mobileReports')}</button><button class="btn secondary" onclick="goDashboard('hub')">${t('navDashboards')}</button>`)+
+    `<section class="panel table-panel"><div class="table-toolbar" style="padding-top:19px">${archToggle()}</div>${mobileLineTable(lines,true)}<div class="table-footer"><span>${lines.length} / ${S.mobile_lines.length}</span></div></section>`;
+}
+function pMobileBranches(){
+  const branches=S.mobile_branches.filter(b=>showArchived||!b.archived_at);
+  const rows=branches.map(b=>`<tr><td><strong><a href="#mobile-branch-${b.id}" style="color:var(--teal);text-decoration:none">${esc(b.name)}</a></strong></td><td>${esc(b.address||'—')}</td><td><a href="#mobile-branch-${b.id}" style="color:var(--teal);text-decoration:none">${S.mobile_lines.filter(l=>l.branch_id===b.id).length}</a></td><td class="mobile-edit-only"><div class="row-actions"><button class="btn secondary small" onclick="openMobileBranchForm(${b.id})">${t('edit')}</button><button class="btn danger small" onclick="deleteMobileBranch(${b.id})">${t('delete')}</button></div></td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('mobileBranches'),t('mobileBranchSub'),`<button class="btn mobile-edit-only" onclick="openMobileBranchForm()">${t('addMobileBranch')}</button><button class="btn secondary" onclick="goDashboard('hub')">${t('navDashboards')}</button>`)+
+    `<section class="panel table-panel"><div class="table-scroll"><table style="min-width:720px"><thead><tr><th>${t('branch')}</th><th>${t('address')}</th><th>${t('mobileLines')}</th><th class="mobile-edit-only">${t('actions')}</th></tr></thead><tbody>${rows||`<tr><td colspan="4" class="table-empty">${t('noMobileBranches')}</td></tr>`}</tbody></table></div></section>`;
+}
+function pMobileBranch(){
+  const branch=S.mobile_branches.find(b=>b.id===arg);
+  if(!branch||branch.archived_at&&!showArchived){navigate('mobile-branches');return}
+  const lines=S.mobile_lines.filter(l=>l.branch_id===branch.id&&(showArchived||!l.branch_archived_at));
+  const details=[branch.address,branch.contact_name,branch.contact_phone].filter(Boolean).join(' · ')||branch.notes||'';
+  $('content').innerHTML=`<button class="back-link" onclick="navigate('mobile-branches')">${t('back')}</button>`+
+    head(t('mobileBranches'),branch.name,details,`${archToggle()}<button class="btn secondary mobile-edit-only" onclick="openMobileBranchForm(${branch.id})">${t('edit')}</button><button class="btn danger mobile-edit-only" onclick="deleteMobileBranch(${branch.id})">${t('delete')}</button>`)+
+    `<section class="panel table-panel"><div class="panel-head"><div><h3>${t('mobileLines')}</h3></div>${mobileAddBtn(t('addMobileLine'),`openMobileLineForm(null,${branch.id})`)}</div>${mobileLineTable(lines,false)}</section>`;
+}
+function openMobileBranchForm(id){
+  const branch=id?S.mobile_branches.find(b=>b.id===id):{};
+  if(!branch)return;
+  openModal({title:t(id?'editMobileBranch':'addMobileBranch'),fields:[
+    {k:'name',label:t('branch'),value:branch.name,required:true},
+    {k:'address',label:t('address'),value:branch.address},
+    {k:'contact_name',label:t('contactName'),value:branch.contact_name},
+    {k:'contact_phone',label:t('contactPhone'),value:branch.contact_phone},
+    {k:'notes',label:t('notes'),type:'textarea',value:branch.notes,full:true}
+  ],onSave:async v=>{await api('/api/mobile-branches',{...v,id});toast(t('saved'));await reload()}});
+}
+async function deleteMobileBranch(id){
+  const branch=S.mobile_branches.find(b=>b.id===id);if(!branch)return;
+  const count=S.mobile_lines.filter(l=>l.branch_id===id).length;
+  if(!await confirmBox(t('delMobileBranchTitle'),t('delMobileBranchMsg').replace('{name}',branch.name).replace('{lines}',count),t('delete')))return;
+  await api('/api/mobile-branches/delete',{id,confirm:true});toast(t('deleted'));await reload();
+}
+function openMobileLineForm(id,branchId){
+  const line=id?S.mobile_lines.find(x=>x.id===id):{branch_id:branchId};
+  if(!line)return;
+  const branches=S.mobile_branches.filter(b=>!b.archived_at||b.id===line.branch_id);
+  openModal({title:t(id?'editMobileLine':'addMobileLine'),fields:[
+    {k:'branch_id',label:t('branch'),type:'select',value:line.branch_id,opts:branches.map(b=>[b.id,b.name]),full:true},
+    {k:'phone_number',label:t('mobileNumber'),value:line.phone_number,required:true},
+    {k:'provider',label:t('mobileProvider'),type:'select',value:line.provider||'',opts:[['',t('chooseProvider')],['WE','WE'],['Vodafone','Vodafone'],['Orange','Orange'],['Etisalat','Etisalat'],['InfraTec','InfraTec']],required:true},
+    {k:'subscription',label:t('subscription'),value:line.subscription,required:true},
+    {k:'package_details',label:t('packageDetails'),value:line.package_details,full:true},
+    {k:'package_cost',label:t('packageCost'),type:'number',step:'0.01',value:line.package_cost??0},
+    {k:'recharge_amount',label:t('rechargeAmount'),type:'number',step:'0.01',value:line.recharge_amount??0},
+    {k:'renewal_date',label:t('renewalDate'),type:'date',value:line.renewal_date||''},
+    {k:'notes',label:t('notes'),type:'textarea',value:line.notes,full:true}
+  ],onSave:async v=>{await api('/api/mobile-lines',{...v,id,branch_id:+v.branch_id});toast(t('saved'));await reload()}});
+}
+async function deleteMobileLine(id){
+  const line=S.mobile_lines.find(x=>x.id===id);if(!line)return;
+  if(!await confirmBox(t('delete'),`${t('mobileNumber')}: ${line.phone_number}`,t('delete')))return;
+  await api('/api/mobile-lines/delete',{id,confirm:true});toast(t('deleted'));await reload();
+}
+function mobileLineLabel(l){return `${l.branch} · ${l.provider||'—'} · ${l.phone_number}`}
+function pMobileInvoices(){
+  const rows=S.mobile_invoices.map(i=>`<tr><td>${esc(i.branch)}</td><td><span class="ltr">${esc(i.phone_number)}</span></td><td>${esc(i.provider||'—')}</td><td><strong>${esc(fmtMoney(i.amount))}</strong></td><td>${fmtDate(i.due_date)}</td><td><span class="status-pill ${i.status==='paid'?'open':'review'}">${t(i.status==='paid'?'mobilePaid':'mobileUnpaid')}</span>${i.paid_at?`<div class="branch-meta">${fmtDate(i.paid_at)}</div>`:''}</td><td>${esc(i.notes||'—')}</td><td class="mobile-edit-only"><div class="row-actions"><button class="btn secondary small" onclick="openMobileInvoiceForm(${i.id})">${t('edit')}</button>${i.status==='paid'?`<button class="btn secondary small" onclick="setMobileInvoiceStatus(${i.id},'unpaid')">${t('markUnpaid')}</button>`:`<button class="btn secondary small" onclick="setMobileInvoiceStatus(${i.id},'paid')">${t('markPaid')}</button>`}<button class="btn secondary small" onclick="renewMobileInvoice(${i.id})">${t('renewCycle')}</button><button class="btn danger small" onclick="deleteMobileInvoice(${i.id})">${t('delete')}</button></div></td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('mobileInvoices'),t('mobileBillingSub'),`<button class="btn secondary" onclick="exportMobileInvoices()">↓ ${t('exportCsv')}</button>`+mobileAddBtn(t('addMobileInvoice'),'openMobileInvoiceForm()')+`<button class="btn secondary" onclick="goDashboard('hub')">${t('navDashboards')}</button>`)+
+    `<section class="panel table-panel"><div class="table-scroll"><table style="min-width:1100px"><thead><tr><th>${t('branch')}</th><th>${t('mobileNumber')}</th><th>${t('mobileProvider')}</th><th>${t('amount')}</th><th>${t('dueDate')}</th><th>${t('payStatus')}</th><th>${t('notes')}</th><th class="mobile-edit-only">${t('actions')}</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="table-empty">${t('noMobileInvoices')}</td></tr>`}</tbody></table></div></section>`;
+}
+function exportMobileInvoices(){downloadCsv('kamelizer_mobile_invoices.csv',[['Branch','Mobile number','Provider','Amount','Due date','Status','Paid date','Notes']].concat(S.mobile_invoices.map(i=>[i.branch,i.phone_number,i.provider,i.amount,i.due_date||'',i.status,i.paid_at||'',i.notes||''])))}
+function openMobileInvoiceForm(id){
+  const inv=id?S.mobile_invoices.find(x=>x.id===id):{status:'unpaid'};
+  if(!inv)return;
+  const lines=S.mobile_lines.filter(l=>!l.branch_archived_at);
+  openModal({title:t(id?'editMobileInvoice':'addMobileInvoice'),fields:[
+    {k:'mobile_line_id',label:t('mobileNumber'),type:'select',value:inv.mobile_line_id,disabled:!!id,opts:lines.map(l=>[l.id,mobileLineLabel(l)]),full:true},
+    {k:'amount',label:t('amount'),type:'number',step:'0.01',value:inv.amount??'',required:true},
+    {k:'due_date',label:t('dueDate'),type:'date',value:inv.due_date||''},
+    {k:'status',label:t('payStatus'),type:'select',value:inv.status,opts:[['unpaid',t('mobileUnpaid')],['paid',t('mobilePaid')]]},
+    {k:'notes',label:t('notes'),type:'textarea',value:inv.notes,full:true}
+  ],onSave:async v=>{await api('/api/mobile-invoices',{...v,id,mobile_line_id:+v.mobile_line_id});toast(t('saved'));await reload()}});
+}
+async function setMobileInvoiceStatus(id,status){
+  const inv=S.mobile_invoices.find(x=>x.id===id);
+  await api('/api/mobile-invoices/status',{id,status,record_payment:status==='paid',payment_amount:inv.amount});
+  toast(t('saved'));await reload();
+}
+async function renewMobileInvoice(id){
+  await api('/api/mobile-invoices/renew',{id});toast(t('saved'));await reload();
+}
+async function deleteMobileInvoice(id){
+  if(!await confirmBox(t('delete'),t('mobileInvoice'),t('delete')))return;
+  await api('/api/mobile-invoices/delete',{id});toast(t('deleted'));await reload();
+}
+function pMobilePayments(){
+  const rows=S.mobile_payments.map(p=>`<tr><td>${fmtDate(p.paid_date)}</td><td>${esc(p.branch)}</td><td><span class="ltr">${esc(p.phone_number)}</span></td><td>${esc(p.provider||'—')}</td><td><strong>${esc(fmtMoney(p.amount))}</strong></td><td>${esc(p.description||'—')}</td></tr>`).join('');
+  const total=S.mobile_payments.reduce((sum,p)=>sum+Number(p.amount||0),0);
+  $('content').innerHTML=head('KAMELIZER',t('mobilePayments'),t('mobileBillingSub'),`<button class="btn secondary" onclick="exportMobilePayments()">↓ ${t('exportCsv')}</button>`+mobileAddBtn(t('recordMobilePayment'),'openMobilePaymentForm()')+`<button class="btn secondary" onclick="goDashboard('hub')">${t('navDashboards')}</button>`)+
+    `<div class="mini-kpis">${`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${t('mobilePaymentTotal')}</span></div><div class="kpi-value">${esc(fmtMoney(total))}</div></article>`}</div><section class="panel table-panel"><div class="table-scroll"><table style="min-width:850px"><thead><tr><th>${t('date')}</th><th>${t('branch')}</th><th>${t('mobileNumber')}</th><th>${t('mobileProvider')}</th><th>${t('amount')}</th><th>${t('description')}</th></tr></thead><tbody>${rows||`<tr><td colspan="6" class="table-empty">${t('noMobilePayments')}</td></tr>`}</tbody></table></div></section>`;
+}
+function exportMobilePayments(){downloadCsv('kamelizer_mobile_payments.csv',[['Date','Branch','Mobile number','Provider','Amount','Description']].concat(S.mobile_payments.map(p=>[p.paid_date,p.branch,p.phone_number,p.provider,p.amount,p.description||''])))}
+function openMobilePaymentForm(){
+  openModal({title:t('recordMobilePayment'),fields:[
+    {k:'mobile_line_id',label:t('mobileNumber'),type:'select',opts:S.mobile_lines.map(l=>[l.id,mobileLineLabel(l)]),full:true},
+    {k:'paid_date',label:t('date'),type:'date',value:S.today,required:true},
+    {k:'amount',label:t('amount'),type:'number',step:'0.01',required:true},
+    {k:'description',label:t('description'),full:true}
+  ],onSave:async v=>{await api('/api/mobile-payments',{...v,mobile_line_id:+v.mobile_line_id});toast(t('saved'));await reload()}});
+}
+async function pMobileReports(){
+  const {branches}=await api('/api/mobile-reports');
+  const active=branches.filter(b=>showArchived||!b.archived_at);
+  const total=key=>active.reduce((a,b)=>a+Number(b[key]||0),0);
+  const cells=[
+    [t('mobileLines'),total('line_count')],
+    [t('mobileMonthlyTotal'),fmtMoney(total('monthly_package_cost'))],
+    [t('mobileRechargeTotal'),fmtMoney(total('recharge_total'))],
+    [t('mobileBilledTotal'),fmtMoney(total('invoice_total'))],
+    [t('mobilePaidTotal'),fmtMoney(total('paid_total'))],
+    [t('mobileUnpaidTotal'),fmtMoney(total('unpaid_total'))],
+    [t('mobilePaymentTotal'),fmtMoney(total('payment_total'))]
+  ];
+  const kpis=cells.map(([label,value])=>`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${label}</span></div><div class="kpi-value">${esc(value)}</div></article>`).join('');
+  const rows=active.map(b=>`<tr><td><strong>${esc(b.branch)}</strong></td><td>${b.line_count}</td><td>${esc(fmtMoney(b.monthly_package_cost))}</td><td>${esc(fmtMoney(b.recharge_total))}</td><td>${esc(fmtMoney(b.invoice_total))}</td><td>${esc(fmtMoney(b.paid_total))}</td><td>${esc(fmtMoney(b.unpaid_total))}</td><td>${esc(fmtMoney(b.payment_total))}</td></tr>`).join('');
+  $('content').innerHTML=head('KAMELIZER',t('mobileReports'),t('mobileBillingSub'),archToggle()+`<button class="btn secondary" onclick="exportMobileReport()">↓ ${t('exportCsv')}</button><button class="btn secondary" onclick="goDashboard('hub')">${t('navDashboards')}</button>`)+
+    `<div class="kpi-grid">${kpis}</div><section class="panel table-panel"><div class="panel-head"><div><h3>${t('mobileReports')}</h3></div></div><div class="table-scroll"><table style="min-width:1100px"><thead><tr><th>${t('branch')}</th><th>${t('mobileLines')}</th><th>${t('monthlyPackageCost')}</th><th>${t('mobileRechargeTotal')}</th><th>${t('mobileBilledTotal')}</th><th>${t('mobilePaidTotal')}</th><th>${t('mobileUnpaidTotal')}</th><th>${t('mobilePaymentTotal')}</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="table-empty">${t('noMobileBranches')}</td></tr>`}</tbody></table></div></section>`;
+}
+async function exportMobileReport(){const {branches}=await api('/api/mobile-reports');downloadCsv('kamelizer_mobile_report.csv',[['Branch','Mobile lines','Monthly package cost','Recharge amounts','Billed total','Paid invoices','Unpaid invoices','Recorded payments']].concat(branches.filter(b=>showArchived||!b.archived_at).map(b=>[b.branch,b.line_count,b.monthly_package_cost,b.recharge_total,b.invoice_total,b.paid_total,b.unpaid_total,b.payment_total])))}
 
 /* ---------- overview ---------- */
 function pOverview(){
@@ -496,7 +681,7 @@ function pOverview(){
   const ren=up.length?up.slice(0,12).map(i=>{const l=lineById(i.line_id),d=daysUntil(i.due_date);return `<div class="renewal-item" style="cursor:pointer" onclick="navigate('branch',${l.branch_id})"><div class="renewal-main"><div><div class="branch-name">${esc(l.branch)} · <span class="ltr">${esc(l.line_number||l.line_name)}</span></div><div class="branch-meta">${typePill(i.invoice_type)} ${esc(fmtMoney(i.amount))}</div></div></div><div class="renewal-date">${fmtDate(i.due_date)}<span class="renewal-days" style="${d<0?'color:var(--bad)':''}">${esc(dueText(d))}</span></div></div>`}).join(''):`<div class="empty-state">${t('noUpcoming')}</div>`;
   const brs=ab.map(b=>`<div class="branch-item" style="cursor:pointer" onclick="navigate('branch',${b.id})"><div class="branch-item-main"><span class="branch-avatar">${esc(b.name.slice(0,2).toUpperCase())}</span><div class="branch-name">${esc(b.name)}</div></div><span class="branch-count">${t('linesCount').replace('{n}',ls.filter(l=>l.branch_id===b.id).length)}</span></div>`).join('');
   const rec=S.payments.slice(0,6).map(p=>`<tr><td>${fmtDate(p.paid_date)}</td><td>${esc(p.branch)}</td><td><span class="ltr">${esc(p.line_number||p.line_name)}</span></td><td>${esc(p.description)}</td><td><strong>${esc(fmtMoney(p.amount))}</strong></td></tr>`).join('');
-  $('content').innerHTML=head('KAMELIZER',t('ovTitle'),t('ovSub'),addBtn(t('addBranch'),'openBranchForm()'))+
+  $('content').innerHTML=head('KAMELIZER',t('ovTitle'),t('ovSub'),internetAddBtn(t('addBranch'),'openBranchForm()'))+
    `<div class="kpi-grid">${kp(t('kBranches'),ab.length)}${kp(t('kLines'),ls.length)}${kp(t('kUnpaid'),unpaid.length,esc(fmtMoney(unpaid.reduce((a,i)=>a+i.amount,0))))}${kp(t('kSoon'),soon.length)}${kp(t('kOverdue'),`<span style="color:${od.length?'var(--bad)':'inherit'}">${od.length}</span>`)}</div>
    <div class="report-grid"><section class="panel"><div class="panel-head"><div><h3>${t('upcoming')}</h3><p>${t('upcomingSub')}</p></div></div><div class="renewal-list">${ren}</div></section>
    <section class="panel"><div class="panel-head"><div><h3>${t('branchOverview')}</h3></div><button class="panel-link" onclick="navigate('branches')">→</button></div><div class="branch-list">${brs||`<div class="empty-state">${t('noBranches')}</div>`}</div></section></div>
@@ -509,7 +694,7 @@ function pBranches(){
     const nxt=iv.filter(i=>i.status!=='paid'&&i.due_date).map(i=>i.due_date).sort()[0];
     return `<div class="bcard ${b.archived_at?'archived':''}" onclick="navigate('branch',${b.id})"><h4>${esc(b.name)}${b.archived_at?`<span class="tag-arch">${t('archivedTag')}</span>`:''}</h4><div class="sub">${esc(b.address||'')}</div>
     <div class="nums"><div><b>${ls.length}</b><span>${t('kLines')}</span></div><div><b>${iv.length}</b><span>${t('invoicesCount')}</span></div><div><b style="font-size:13px;line-height:26px">${nxt?fmtDate(nxt):'—'}</b><span>${t('nextRenewal')}</span></div></div></div>`}).join('');
-  $('content').innerHTML=head('KAMELIZER',t('brTitle'),t('brSub'),archToggle()+addBtn(t('addBranch'),'openBranchForm()'))+(cards?`<div class="cards">${cards}</div>`:`<div class="empty-state">${t('noBranches')}</div>`)}
+  $('content').innerHTML=head('KAMELIZER',t('brTitle'),t('brSub'),archToggle()+internetAddBtn(t('addBranch'),'openBranchForm()'))+(cards?`<div class="cards">${cards}</div>`:`<div class="empty-state">${t('noBranches')}</div>`)}
 function openBranchForm(id){const b=id?branchById(id):{};
   openModal({title:t(id?'editBranch':'addBranch'),fields:[{k:'name',label:t('branchName'),value:b.name,required:true,full:true},{k:'address',label:t('address'),value:b.address,full:true},{k:'contact_name',label:t('contactName'),value:b.contact_name},{k:'contact_phone',label:t('contactPhone'),value:b.contact_phone},{k:'notes',label:t('notes'),type:'textarea',value:b.notes,full:true}],
    onSave:async v=>{const r=await api('/api/branches',{...v,id});toast(t('saved'));await loadData();if(!id)navigate('branch',r.id);else render()}})}
@@ -520,28 +705,31 @@ async function deleteBranch(id){const b=branchById(id),ls=S.lines.filter(l=>l.br
 
 /* ---------- branch details ---------- */
 function lineRows(ls,m,withBranch){return ls.map(l=>{const iv=m[l.id]||{};
-  return `<tr id="line-${l.id}" class="${flash===l.id?'hl':''}">${withBranch?`<td><a href="#branch-${l.branch_id}" style="color:var(--teal);font-weight:700;text-decoration:none">${esc(l.branch)}</a></td>`:''}<td><strong>${esc(l.line_name||'—')}</strong>${l.archived_at?`<span class="tag-arch">${t('archivedTag')}</span>`:''}</td><td><span class="ltr">${esc(l.line_number||'—')}</span></td><td><span class="provider-pill">${esc(l.isp||'—')}</span> ${esc(l.connection_type||'')}</td><td>${esc(l.quota||'—')}</td><td>${lineStatusPill(l.status)}</td><td>${invChip(iv.internet,l.id,'internet')}</td><td>${invChip(iv.landline,l.id,'landline')}</td>
-  <td class="admin-only"><div class="row-actions"><button class="btn secondary small" onclick="openLineForm(${l.id})">${t('edit')}</button><button class="btn secondary small" onclick="archiveLine(${l.id},${l.archived_at?'false':'true'})">${t(l.archived_at?'restore':'archive')}</button><button class="btn danger small" onclick="deleteLine(${l.id})">${t('delete')}</button></div></td></tr>`}).join('')}
-const lineHead=withBranch=>`<tr>${withBranch?`<th>${t('branch')}</th>`:''}<th>${t('line')}</th><th>${t('number')}</th><th>${t('provider')}</th><th>${t('quota')}</th><th>${t('status')}</th><th>${t('internet')}</th><th>${t('landline')}</th><th class="admin-only">${t('actions')}</th></tr>`;
+  return `<tr id="line-${l.id}" class="${flash===l.id?'hl':''}">${withBranch?`<td><a href="#branch-${l.branch_id}" style="color:var(--teal);font-weight:700;text-decoration:none">${esc(l.branch)}</a></td>`:''}<td><strong>${esc(l.line_name||'—')}</strong>${l.archived_at?`<span class="tag-arch">${t('archivedTag')}</span>`:''}</td><td><span class="ltr">${esc(l.line_number||'—')}</span></td><td><span class="provider-pill">${esc(l.isp||'—')}</span> ${esc(l.connection_type||'')}</td><td>${esc(l.capacity_value??l.bandwidth_mbps??0)} ${esc(l.capacity_unit||'Mbps')}</td><td style="white-space:normal;min-width:160px">${esc(l.notes||'—')}</td><td>${lineStatusPill(l.status)}</td><td>${invChip(iv.internet,l.id,'internet')}</td><td>${invChip(iv.landline,l.id,'landline')}</td>
+  <td class="internet-edit-only"><div class="row-actions"><button class="btn secondary small" onclick="openLineForm(${l.id})">${t('edit')}</button><button class="btn secondary small" onclick="archiveLine(${l.id},${l.archived_at?'false':'true'})">${t(l.archived_at?'restore':'archive')}</button><button class="btn danger small" onclick="deleteLine(${l.id})">${t('delete')}</button></div></td></tr>`}).join('')}
+const lineHead=withBranch=>`<tr>${withBranch?`<th>${t('branch')}</th>`:''}<th>${t('line')}</th><th>${t('number')}</th><th>${t('provider')}</th><th>${t('lineCapacity')}</th><th>${t('notes')}</th><th>${t('status')}</th><th>${t('internet')}</th><th>${t('landline')}</th><th class="internet-edit-only">${t('actions')}</th></tr>`;
 function pBranch(){const b=branchById(arg);if(!b){navigate('branches');return}
   const m=invMap(),ls=S.lines.filter(l=>l.branch_id===b.id&&(showArchived||!l.archived_at));const ids=new Set(ls.map(l=>l.id));const iv=S.invoices.filter(i=>ids.has(i.line_id));
   const unpaid=iv.filter(i=>i.status!=='paid'),nxt=unpaid.filter(i=>i.due_date).map(i=>i.due_date).sort()[0];
   const kp=(l,v)=>`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${l}</span></div><div class="kpi-value" style="font-size:20px">${v}</div></article>`;
   $('content').innerHTML=`<button class="back-link" onclick="navigate('branches')">${t('back')}</button>`+
    head(b.archived_at?t('archivedTag'):t('navBranches').toUpperCase(),b.name,[b.address,b.contact_name,b.contact_phone].filter(Boolean).join(' · ')||b.notes||'',
-    archToggle()+`<button class="btn secondary admin-only" onclick="openBranchForm(${b.id})">${t('edit')}</button><button class="btn secondary admin-only" onclick="archiveBranch(${b.id},${b.archived_at?'false':'true'})">${t(b.archived_at?'restore':'archive')}</button><button class="btn danger admin-only" onclick="deleteBranch(${b.id})">${t('delete')}</button>`)+
+    archToggle()+`<button class="btn secondary internet-edit-only" onclick="openBranchForm(${b.id})">${t('edit')}</button><button class="btn secondary internet-edit-only" onclick="archiveBranch(${b.id},${b.archived_at?'false':'true'})">${t(b.archived_at?'restore':'archive')}</button><button class="btn danger internet-edit-only" onclick="deleteBranch(${b.id})">${t('delete')}</button>`)+
    `<div class="mini-kpis">${kp(t('kLines'),ls.length)}${kp(t('invoicesCount'),iv.length)}${kp(t('kUnpaid'),unpaid.length+' · '+esc(fmtMoney(unpaid.reduce((a,i)=>a+i.amount,0))))}${kp(t('nextRenewal'),nxt?fmtDate(nxt):'—')}</div>
-   <section class="panel table-panel"><div class="panel-head"><div><h3>${t('brLines')}</h3><p>${t('brLinesSub')}</p></div>${addBtn(t('addLine'),`openLineForm(null,${b.id})`)}</div><div class="table-scroll"><table style="min-width:1050px"><thead>${lineHead(false)}</thead><tbody>${lineRows(ls,m,false)||`<tr><td colspan="9" class="table-empty">${t('noLines')}</td></tr>`}</tbody></table></div></section>`;
+   <section class="panel table-panel"><div class="panel-head"><div><h3>${t('brLines')}</h3><p>${t('brLinesSub')}</p></div>${internetAddBtn(t('addLine'),`openLineForm(null,${b.id})`)}</div><div class="table-scroll"><table style="min-width:1250px"><thead>${lineHead(false)}</thead><tbody>${lineRows(ls,m,false)||`<tr><td colspan="9" class="table-empty">${t('noLines')}</td></tr>`}</tbody></table></div></section>`;
   if(flash){const e=$('line-'+flash);if(e)e.scrollIntoView({block:'center'})}}
 
 /* ---------- lines ---------- */
-function openLineForm(id,branchId){const l=id?lineById(id):{branch_id:branchId,status:'Open'};
+function openLineForm(id,branchId){const l=id?lineById(id):{branch_id:branchId,status:'Open',capacity_value:0,capacity_unit:'Mbps'};
+  const initialUnit=l.capacity_unit||'Mbps',quotaMatch=String(l.quota||'').trim().match(/^([\d,.]+)\s*(?:gb|g)?$/i),legacyGb=quotaMatch?Number(quotaMatch[1].replace(/,/g,''))||0:0;
+  const capacityByUnit={Mbps:Number(l.bandwidth_mbps??(initialUnit==='Mbps'?l.capacity_value:0))||0,GB:Number(initialUnit==='GB'?(l.capacity_value??legacyGb):legacyGb)||0};
+  let selectedUnit=initialUnit;
   const im=id?(invMap()[id]||{}):{},ii=im.internet,li=im.landline;
   const svc=ii&&li?'both':li&&!ii?'landline':'internet';
   const hasI=v=>v.services!=='landline',hasL=v=>v.services!=='internet';
   openModal({title:t(id?'editLine':'addLine'),fields:[
    {k:'branch_id',label:t('branch'),type:'select',value:l.branch_id,opts:activeBranches().concat(S.branches.filter(b=>b.archived_at&&b.id===l.branch_id)).map(b=>[b.id,b.name]),full:true},
-   {k:'line_name',label:t('lineName'),value:l.line_name},{k:'line_number',label:t('lineNumber'),value:l.line_number},{k:'isp',label:t('provider'),value:l.isp},{k:'connection_type',label:t('connType'),value:l.connection_type},{k:'quota',label:t('quota'),value:l.quota},
+   {k:'line_name',label:t('lineName'),value:l.line_name},{k:'line_number',label:t('lineNumber'),value:l.line_number},{k:'isp',label:t('provider'),value:l.isp},{k:'connType',label:t('connType'),value:l.connection_type},{k:'capacity_value',label:t('lineCapacity'),type:'number',step:'0.01',value:l.capacity_value??l.bandwidth_mbps??0},{k:'capacity_unit',label:t('measurementUnit'),type:'select',value:l.capacity_unit||'Mbps',opts:[['Mbps','Mbps'],['GB','GB']]},
    {k:'status',label:t('status'),type:'select',value:l.status||'Open',opts:[['Open',t('open')],['Suspended',t('suspended')],['Closed',t('closed')],['Not set',t('notSet')]]},
    {k:'services',label:t('services'),type:'select',value:svc,full:true,hint:t('servicesHint'),opts:[['internet',t('svcInternet')],['both',t('svcBoth')],['landline',t('svcLandline')]]},
    {k:'i_amount',label:t('intAmount'),type:'number',step:'0.01',value:ii?ii.amount:'',showIf:hasI},{k:'i_due',label:t('intDue'),type:'date',value:ii?.due_date||'',showIf:hasI},
@@ -550,22 +738,26 @@ function openLineForm(id,branchId){const l=id?lineById(id):{branch_id:branchId,s
    onSave:async v=>{const want=v.services==='both'?['internet','landline']:[v.services];
     const removing=id&&['internet','landline'].some(x=>im[x]&&!want.includes(x));
     if(removing&&!confirm(t('svcRemoveMsg')))throw new Error('');
-    const body={branch_id:+v.branch_id,id,line_name:v.line_name,line_number:v.line_number,isp:v.isp,connection_type:v.connection_type,quota:v.quota,status:v.status,notes:v.notes,
+    const body={branch_id:+v.branch_id,id,line_name:v.line_name,line_number:v.line_number,isp:v.isp,connection_type:v.connType,capacity_value:v.capacity_value,capacity_unit:v.capacity_unit,status:v.status,notes:v.notes,
       services:v.services,internet:{amount:v.i_amount,due_date:v.i_due},landline:{amount:v.l_amount,due_date:v.l_due},confirm_remove:!!removing};
-    await api('/api/lines',body);toast(t(id?'saved':'lineAdded'));await reload()}})}
+    await api('/api/lines',body);toast(t(id?'saved':'lineAdded'));await reload()}});
+  const capacityInput=$('f_capacity_value'),unitInput=$('f_capacity_unit');
+  capacityInput.addEventListener('input',()=>{capacityByUnit[selectedUnit]=capacityInput.value});
+  unitInput.addEventListener('change',()=>{const currentValue=capacityInput.value;capacityByUnit[selectedUnit]=currentValue;selectedUnit=unitInput.value;const savedValue=capacityByUnit[selectedUnit];capacityInput.value=Number(savedValue)||!Number(currentValue)?savedValue:currentValue});
+}
 async function archiveLine(id,arch){if(arch&&!await confirmBox(t('archLineTitle'),t('archLineMsg'),t('archive'),false))return;await api('/api/lines/archive',{id,archived:arch});toast(t('saved'));await reload()}
 async function deleteLine(id){if(!await confirmBox(t('delLineTitle'),t('delLineMsg'),t('delete')))return;await api('/api/lines/delete',{id,confirm:true});toast(t('deleted'));await reload()}
 function pLines(){const m=invMap();const bf=window._lbf||'',pf=window._lpf||'',sf=window._lsf||'',q=(window._lq||'').toLowerCase();
   const provs=[...new Set(S.lines.map(l=>l.isp).filter(Boolean))].sort();
   const ls=S.lines.filter(lineVisible).filter(l=>(!bf||l.branch_id==bf)&&(!pf||l.isp===pf)&&(!sf||l.status===sf)&&(!q||[l.branch,l.line_name,l.line_number,l.isp].join(' ').toLowerCase().includes(q)));
   const sel=(id,all,opts,val,fn)=>`<select class="field-control" id="${id}" onchange="${fn}(this.value)"><option value="">${all}</option>${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(val)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
-  $('content').innerHTML=head('KAMELIZER',t('linesTitle'),t('linesSub'),`<button class="btn secondary" onclick="exportLines()">↓ ${t('exportCsv')}</button>`+addBtn(t('addLine'),'openLineForm()'))+
+  $('content').innerHTML=head('KAMELIZER',t('linesTitle'),t('linesSub'),`<button class="btn secondary" onclick="exportLines()">↓ ${t('exportCsv')}</button>`+internetAddBtn(t('addLine'),'openLineForm()'))+
    `<section class="panel table-panel"><div class="table-toolbar" style="padding-top:19px"><div class="search-box"><span>⌕</span><input class="field-control" id="lq" type="search" placeholder="${t('search')}" value="${esc(window._lq||'')}" oninput="window._lq=this.value;pLinesKeep()"></div>
    ${sel('lbf',t('allBranches'),activeBranches().map(b=>[b.id,b.name]),bf,'setLbf')}${sel('lpf',t('allProviders'),provs.map(p=>[p,p]),pf,'setLpf')}${sel('lsf',t('allStatuses'),[['Open',t('open')],['Suspended',t('suspended')],['Closed',t('closed')],['Not set',t('notSet')]],sf,'setLsf')}${archToggle()}</div>
-   <div class="table-scroll"><table style="min-width:1150px"><thead>${lineHead(true)}</thead><tbody>${lineRows(ls,m,true)||`<tr><td colspan="9" class="table-empty">${t('noLines')}</td></tr>`}</tbody></table></div><div class="table-footer"><span>${ls.length} / ${S.lines.length}</span></div></section>`}
+   <div class="table-scroll"><table style="min-width:1450px"><thead>${lineHead(true)}</thead><tbody>${lineRows(ls,m,true)||`<tr><td colspan="10" class="table-empty">${t('noLines')}</td></tr>`}</tbody></table></div><div class="table-footer"><span>${ls.length} / ${S.lines.length}</span></div></section>`}
 function pLinesKeep(){const pos=$('lq')?.selectionStart;pLines();const e=$('lq');if(e){e.focus();e.setSelectionRange(pos,pos)}}
 const setLbf=v=>{window._lbf=v;pLines()},setLpf=v=>{window._lpf=v;pLines()},setLsf=v=>{window._lsf=v;pLines()};
-function exportLines(){const m=invMap();downloadCsv('kamelizer_lines.csv',[['Branch','Line','Number','Provider','Type','Quota','Status','Internet amount','Internet due','Internet status','Landline amount','Landline due','Landline status']].concat(S.lines.filter(lineVisible).map(l=>{const i=(m[l.id]||{}).internet||{},d=(m[l.id]||{}).landline||{};return [l.branch,l.line_name,l.line_number,l.isp,l.connection_type,l.quota,l.status,i.amount??'',i.due_date||'',i.status||'',d.amount??'',d.due_date||'',d.status||'']})))}
+function exportLines(){const m=invMap();downloadCsv('kamelizer_lines.csv',[['Branch','Line','Number','Provider','Type','Line capacity','Unit','Notes','Status','Internet amount','Internet due','Internet status','Landline amount','Landline due','Landline status']].concat(S.lines.filter(lineVisible).map(l=>{const i=(m[l.id]||{}).internet||{},d=(m[l.id]||{}).landline||{};return [l.branch,l.line_name,l.line_number,l.isp,l.connection_type,l.capacity_value??l.bandwidth_mbps,l.capacity_unit||'Mbps',l.notes,l.status,i.amount??'',i.due_date||'',i.status||'',d.amount??'',d.due_date||'',d.status||'']})))}
 
 /* ---------- invoices ---------- */
 function openInvoice(lineId,type){const l=lineById(lineId),i=(invMap()[lineId]||{})[type];
@@ -583,16 +775,16 @@ function pInvoices(){const tf=window._itf||'',sf=window._isf||'',bf=window._ibf|
   const tr=rows.map(({i,l})=>{const st=invState(i);const d=daysUntil(i.due_date);
    return `<tr><td><a href="#branch-${l.branch_id}" style="color:var(--teal);font-weight:700;text-decoration:none">${esc(l.branch)}</a></td><td><span class="ltr">${esc(l.line_number||l.line_name)}</span></td><td>${typePill(i.invoice_type)}</td><td><strong>${esc(fmtMoney(i.amount))}</strong></td><td>${fmtDate(i.due_date)}${i.status!=='paid'&&d!==null?`<div class="branch-meta" style="${d<0?'color:var(--bad)':''}">${esc(dueText(d))}</div>`:''}</td>
     <td><span class="status-pill ${st==='paid'?'open':st==='overdue'?'closed':st==='soon'?'suspended':'review'}">${t(st==='paid'?'paid':st==='overdue'?'overdue':st==='soon'?'dueSoon':'unpaid')}</span></td>
-    <td class="admin-only"><div class="row-actions"><button class="btn secondary small" onclick="setInvStatus(${i.id},'${i.status==='paid'?'unpaid':'paid'}')">${t(i.status==='paid'?'markUnpaid':'markPaid')}</button><button class="btn secondary small" onclick="openInvoice(${l.id},'${i.invoice_type}')">${t('edit')}</button></div></td></tr>`}).join('');
+    <td class="internet-edit-only"><div class="row-actions"><button class="btn secondary small" onclick="setInvStatus(${i.id},'${i.status==='paid'?'unpaid':'paid'}')">${t(i.status==='paid'?'markUnpaid':'markPaid')}</button><button class="btn secondary small" onclick="openInvoice(${l.id},'${i.invoice_type}')">${t('edit')}</button></div></td></tr>`}).join('');
   $('content').innerHTML=head('KAMELIZER',t('invTitle'),t('invSub'),`<button class="btn secondary" onclick="exportInvoices()">↓ ${t('exportInv')}</button>`)+
    `<section class="panel table-panel"><div class="table-toolbar" style="padding-top:19px"><div class="search-box"><span>⌕</span><input class="field-control" type="search" placeholder="${t('search')}" value="${esc(window._iq||'')}" oninput="window._iq=this.value;pInvoices();const e=document.querySelector('.search-box input');e.focus();e.setSelectionRange(e.value.length,e.value.length)"></div>
    ${sel(t('allBranches'),activeBranches().map(b=>[b.id,b.name]),bf,'(v=>{window._ibf=v;pInvoices()})')}${sel(t('allTypes'),[['internet',t('internet')],['landline',t('landline')]],tf,'(v=>{window._itf=v;pInvoices()})')}${sel(t('allStatuses'),[['unpaid',t('unpaid')],['paid',t('paid')],['overdue',t('overdue')]],sf,'(v=>{window._isf=v;pInvoices()})')}${archToggle()}</div>
-   <div class="table-scroll"><table style="min-width:900px"><thead><tr><th>${t('branch')}</th><th>${t('line')}</th><th>${t('invType')}</th><th>${t('amount')}</th><th>${t('dueDate')}</th><th>${t('payStatus')}</th><th class="admin-only">${t('actions')}</th></tr></thead><tbody>${tr||`<tr><td colspan="7" class="table-empty">${t('noData')}</td></tr>`}</tbody></table></div></section>`}
+   <div class="table-scroll"><table style="min-width:900px"><thead><tr><th>${t('branch')}</th><th>${t('line')}</th><th>${t('invType')}</th><th>${t('amount')}</th><th>${t('dueDate')}</th><th>${t('payStatus')}</th><th class="internet-edit-only">${t('actions')}</th></tr></thead><tbody>${tr||`<tr><td colspan="7" class="table-empty">${t('noData')}</td></tr>`}</tbody></table></div></section>`}
 function exportInvoices(){downloadCsv('kamelizer_invoices.csv',[['Branch','Line number','Type','Amount','Due date','Status','Paid at','Notes']].concat(S.invoices.map(i=>{const l=lineById(i.line_id)||{};return [l.branch,l.line_number,i.invoice_type,i.amount,i.due_date||'',i.status,i.paid_at||'',i.notes]})))}
 /* ---------- payments & reports ---------- */
 function pPayments(){const ym=S.today.slice(0,7);const tot=S.payments.reduce((a,p)=>a+p.amount,0),mon=S.payments.filter(p=>p.paid_date.startsWith(ym)).reduce((a,p)=>a+p.amount,0);
   const rows=S.payments.map(p=>`<tr><td>${fmtDate(p.paid_date)}</td><td>${esc(p.branch)}</td><td><span class="ltr">${esc(p.line_number||p.line_name)}</span></td><td>${esc(p.isp||'')}</td><td>${esc(p.description||'')}</td><td><strong>${esc(fmtMoney(p.amount))}</strong></td></tr>`).join('');
-  $('content').innerHTML=head('KAMELIZER',t('payTitle'),t('paySub'),`<button class="btn secondary" onclick="exportPayments()">↓ ${t('exportPay')}</button>`+addBtn(t('recordPayment'),'openPayment()'))+
+  $('content').innerHTML=head('KAMELIZER',t('payTitle'),t('paySub'),`<button class="btn secondary" onclick="exportPayments()">↓ ${t('exportPay')}</button>`+internetAddBtn(t('recordPayment'),'openPayment()'))+
    `<div class="mini-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><article class="kpi"><div class="kpi-top"><span class="kpi-label">${t('paidThisMonth')}</span></div><div class="kpi-value">${esc(fmtMoney(mon))}</div></article><article class="kpi"><div class="kpi-top"><span class="kpi-label">${t('paidAllTime')}</span></div><div class="kpi-value">${esc(fmtMoney(tot))}</div></article></div>
    <section class="panel table-panel"><div class="table-scroll"><table style="min-width:720px"><thead><tr><th>${t('date')}</th><th>${t('branch')}</th><th>${t('line')}</th><th>${t('provider')}</th><th>${t('description')}</th><th>${t('amount')}</th></tr></thead><tbody>${rows||`<tr><td colspan="6" class="table-empty">${t('noData')}</td></tr>`}</tbody></table></div></section>`}
 function openPayment(){openModal({title:t('recordPayment'),fields:[{k:'line_id',label:t('line'),type:'select',full:true,opts:S.lines.filter(l=>!l.archived_at).map(l=>[l.id,`${l.branch} · ${l.line_number||l.line_name}`])},{k:'paid_date',label:t('date'),type:'date',value:S.today,required:true},{k:'amount',label:t('amount'),type:'number',step:'0.01',required:true},{k:'description',label:t('description'),full:true}],
@@ -624,9 +816,61 @@ function pReports(){const live=new Set(S.lines.filter(l=>!l.archived_at&&!branch
     const foot=`<tr style="background:var(--teal-soft)"><td><strong>${t('totalInv')}</strong></td>${withLines?`<td><strong>${grand.nl.size}</strong></td>`:''}<td><strong>${grand.count}</strong></td><td><strong>${esc(fmtMoney(grand.internet))}</strong></td><td><strong>${esc(fmtMoney(grand.landline))}</strong></td><td><strong>${esc(fmtMoney(G))}</strong></td><td><strong>${esc(fmtMoney(grand.paid))}</strong></td><td><strong>${esc(fmtMoney(grand.unpaid))}</strong></td><td><strong>${esc(fmtMoney(grand.overdue))}</strong></td><td><strong>${G>0?'100%':'0%'}</strong></td></tr>`;
     return `<section class="panel table-panel" style="margin-top:15px"><div class="panel-head"><div><h3>${title}</h3><p>${sub||''}</p></div></div><div class="table-scroll"><table style="min-width:${withLines?980:900}px"><thead><tr>${th([first].concat(withLines?[t('kLines')]:[],[t('invoicesCount'),t('internet'),t('landline'),t('totalInv'),t('paid'),t('unpaid'),t('overdue'),t('repShare')]))}</tr></thead><tbody>${data.map(([k,v])=>row(k,v)).join('')||`<tr><td colspan="10" class="table-empty">${t('noData')}</td></tr>`}${data.length?foot:''}</tbody></table></div></section>`};
   const monthData=byMonth.map(([k,v])=>[k||t('repNoDate'),v]);
-  $('content').innerHTML=head('KAMELIZER',t('repTitle'),t('repSub'),`<button class="btn secondary" onclick="exportReport()">↓ ${t('exportRep')}</button><button class="btn secondary" onclick="exportInvoices()">↓ ${t('exportInv')}</button><button class="btn secondary" onclick="exportPayments()">↓ ${t('exportPay')}</button>`)+
+  $('content').innerHTML=head('KAMELIZER',t('repTitle'),t('repSub'),`<button class="btn secondary" onclick="exportReport()">↓ ${t('exportRep')}</button><button class="btn secondary" onclick="exportInternetValueReport()">↓ ${t('internetValueTitle')}</button><button class="btn secondary" onclick="exportInvoices()">↓ ${t('exportInv')}</button><button class="btn secondary" onclick="exportPayments()">↓ ${t('exportPay')}</button>`)+
    kpiRow+miniRow+`<div class="report-grid">${block(t('repBranch'),byBranch)}${block(t('repProv'),byProv)}</div>`+
-   detail(t('repBranchDet'),t('repBranchDetSub'),t('branch'),byBranch,true)+detail(t('repProvDet'),'',t('provider'),byProv,true)+detail(t('repMonthly'),t('repMonthlySub'),t('repMonth'),monthData,false)}
+   detail(t('repBranchDet'),t('repBranchDetSub'),t('branch'),byBranch,true)+detail(t('repProvDet'),'',t('provider'),byProv,true)+detail(t('repMonthly'),t('repMonthlySub'),t('repMonth'),monthData,false);
+  $('content').innerHTML+=internetValueReport()}
+function internetMetric(l){return String(l.capacity_unit||'Mbps').toUpperCase()==='GB'?'quota':'bandwidth'}
+function quotaAmountGb(l){return Number(l.capacity_value||0)}
+function internetValueData(){
+  const active=S.lines.filter(l=>!l.archived_at&&branchById(l.branch_id)&&!branchById(l.branch_id).archived_at);
+  const byId={},metricByLine={};
+  active.forEach(l=>{
+    const b=branchById(l.branch_id),row=byId[b.id]||{branch:b.name,bandwidth:0,bandwidthLines:0,bandwidthCost:0,quotaGb:0,quotaLines:0,quotaCost:0,cost:0};
+    const metric=internetMetric(l);metricByLine[l.id]=metric;
+    if(metric==='quota'){row.quotaLines++;row.quotaGb+=quotaAmountGb(l)}
+    else {row.bandwidthLines++;row.bandwidth+=Number(l.capacity_value??l.bandwidth_mbps??0)}
+    byId[b.id]=row;
+  });
+  const ids=new Set(active.map(l=>l.id));
+  S.invoices.filter(i=>i.invoice_type==='internet'&&ids.has(i.line_id)).forEach(i=>{
+    const line=lineById(i.line_id),row=byId[line.branch_id],amount=Number(i.amount||0);
+    row.cost+=amount;
+    if(metricByLine[line.id]==='quota')row.quotaCost+=amount;
+    else row.bandwidthCost+=amount;
+  });
+  const rows=Object.values(byId).sort((a,b)=>a.branch.localeCompare(b.branch));
+  const totals=rows.reduce((a,r)=>({
+    bandwidth:a.bandwidth+r.bandwidth,bandwidthLines:a.bandwidthLines+r.bandwidthLines,bandwidthCost:a.bandwidthCost+r.bandwidthCost,
+    quotaGb:a.quotaGb+r.quotaGb,quotaLines:a.quotaLines+r.quotaLines,quotaCost:a.quotaCost+r.quotaCost,cost:a.cost+r.cost
+  }),{bandwidth:0,bandwidthLines:0,bandwidthCost:0,quotaGb:0,quotaLines:0,quotaCost:0,cost:0});
+  return {rows,totals};
+}
+function internetValueReport(){
+  const {rows,totals}=internetValueData();
+  const unitTable=(title,sub,items,type)=>{
+    const quota=type==='quota',capacity=quota?'quotaGb':'bandwidth',lineCount=quota?'quotaLines':'bandwidthLines',cost=quota?'quotaCost':'bandwidthCost',unit=quota?'GB':'Mbps';
+    const capacityLabel=quota?t('quotaGb'):t('bandwidthBasedMbps'),costLabel=quota?t('quotaBasedCost'):t('bandwidthBasedCost'),rateLabel=quota?t('costPerGB'):t('internetCostMbps');
+    const totalCapacity=totals[capacity],totalCost=totals[cost],totalLines=totals[lineCount];
+    const body=items.map(r=>`<tr><td><strong>${esc(r.branch)}</strong></td><td>${r[lineCount]}</td><td>${r[capacity].toLocaleString()} ${unit}</td><td>${esc(fmtMoney(r[cost]))}</td><td>${r[capacity]>0?esc(fmtMoney(r[cost]/r[capacity])):`<span class="branch-meta">${t(quota?'noQuota':'noBandwidth')}</span>`}</td></tr>`).join('');
+    return `<section class="panel table-panel" style="margin-top:15px"><div class="panel-head"><div><h3>${title}</h3><p>${sub}</p></div></div><div class="table-scroll"><table style="min-width:820px"><thead><tr><th>${t('branch')}</th><th>${t('kLines')}</th><th>${capacityLabel}</th><th>${costLabel}</th><th>${rateLabel}</th></tr></thead><tbody>${body||`<tr><td colspan="5" class="table-empty">${t(quota?'noQuotaLines':'noBandwidthLines')}</td></tr>`}
+      ${items.length?`<tr style="background:var(--teal-soft)"><td><strong>${t('totalInv')}</strong></td><td><strong>${totalLines}</strong></td><td><strong>${totalCapacity.toLocaleString()} ${unit}</strong></td><td><strong>${esc(fmtMoney(totalCost))}</strong></td><td><strong>${totalCapacity>0?esc(fmtMoney(totalCost/totalCapacity)):'—'}</strong></td></tr>`:''}</tbody></table></div></section>`;
+  };
+  const bandwidthRows=rows.filter(r=>r.bandwidthLines>0),quotaRows=rows.filter(r=>r.quotaLines>0);
+  return `<section class="panel table-panel" style="margin-top:15px"><div class="panel-head"><div><h3>${t('internetValueTitle')}</h3><p>${t('internetValueSub')}</p></div></div>
+    <div class="mini-kpis" style="padding:0 19px 16px">${[['bandwidthBasedMbps',totals.bandwidth+' Mbps'],['quotaGBTotal',totals.quotaGb+' GB'],['internetMonthlyCost',fmtMoney(totals.cost)]].map(([label,value])=>`<article class="kpi"><div class="kpi-top"><span class="kpi-label">${t(label)}</span></div><div class="kpi-value" style="font-size:18px">${esc(value)}</div></article>`).join('')}</div>
+    ${unitTable(t('internetBandwidthTitle'),t('internetBandwidthSub'),bandwidthRows,'bandwidth')}
+    ${unitTable(t('internetQuotaTitle'),t('internetQuotaSub'),quotaRows,'quota')}</section>`;
+}
+function exportInternetValueReport(){
+  const {rows,totals}=internetValueData();
+  const csvRows=rows.filter(r=>r.bandwidthLines||r.quotaLines).flatMap(r=>[
+    ...(r.bandwidthLines?[[r.branch,'Mbps',r.bandwidthLines,r.bandwidth,r.bandwidthCost,r.bandwidth?r.bandwidthCost/r.bandwidth:'']]:[]),
+    ...(r.quotaLines?[[r.branch,'GB',r.quotaLines,r.quotaGb,r.quotaCost,r.quotaGb?r.quotaCost/r.quotaGb:'']]:[])
+  ]);
+  const totalRows=[['TOTAL','Mbps',totals.bandwidthLines,totals.bandwidth,totals.bandwidthCost,totals.bandwidth?totals.bandwidthCost/totals.bandwidth:''],['TOTAL','GB',totals.quotaLines,totals.quotaGb,totals.quotaCost,totals.quotaGb?totals.quotaCost/totals.quotaGb:'']];
+  downloadCsv('kamelizer_internet_capacity_cost.csv',[['Branch','Measurement unit','Lines','Capacity','Internet cost EGP/month','Cost per unit EGP/month']].concat(csvRows,totalRows));
+}
 function exportReport(){const live=new Set(S.lines.filter(l=>!l.archived_at&&!branchById(l.branch_id).archived_at).map(l=>l.id));
   const g={};S.lines.filter(l=>live.has(l.id)).forEach(l=>{g[l.branch]=g[l.branch]||{n:0,internet:0,landline:0,paid:0,unpaid:0}; g[l.branch].n++});
   S.invoices.filter(i=>live.has(i.line_id)).forEach(i=>{const b=lineById(i.line_id).branch,x=g[b];x[i.invoice_type]+=i.amount;x[i.status==='paid'?'paid':'unpaid']+=i.amount});
@@ -636,14 +880,26 @@ function exportReport(){const live=new Set(S.lines.filter(l=>!l.archived_at&&!br
 
 /* ---------- users ---------- */
 async function pUsers(){const {users}=await api('/api/users');
-  const rows=users.map(u=>`<tr><td><strong>${esc(u.username)}</strong>${u.id===me.id?' <span class="tag-arch">you</span>':''}</td><td>${u.email?`<span class="ltr">${esc(u.email)}</span>`:`<span style="color:var(--warn)">${t('noEmail')}</span>`}</td><td><span class="provider-pill">${t(u.role==='super_admin'?'roleAdmin':'roleEmployee')}</span></td><td><span class="status-pill ${u.status==='active'?'open':'closed'}">${t(u.status)}</span></td><td>${fmtTs(u.created_at)}</td>
+  const roleName=r=>t(r==='super_admin'?'roleAdmin':r==='mobile_lines_manager'?'roleMobileManager':'roleEmployee');
+  const accessLabel=(access,edit)=>!access?t('permissionNone'):t(edit?'permissionEdit':'permissionView');
+  const rows=users.map(u=>`<tr><td><strong>${esc(u.username)}</strong>${u.id===me.id?' <span class="tag-arch">you</span>':''}</td><td>${u.email?`<span class="ltr">${esc(u.email)}</span>`:`<span style="color:var(--warn)">${t('noEmail')}</span>`}</td><td><span class="provider-pill">${roleName(u.role)}</span></td><td>${t('userInternetAccess')}: ${accessLabel(u.internet_access,u.internet_edit)}<br>${t('userMobileAccess')}: ${accessLabel(u.mobile_access,u.mobile_edit)}</td><td><span class="status-pill ${u.status==='active'?'open':'closed'}">${t(u.status)}</span></td><td>${fmtTs(u.created_at)}</td>
    <td><div class="row-actions"><button class="btn secondary small" onclick="openUserForm(${u.id})">${t('edit')}</button><button class="btn secondary small" onclick="openPwForm(${u.id})">${t('changePw')}</button>${u.id!==me.id?`<button class="btn secondary small" onclick="toggleUser(${u.id})">${t(u.status==='active'?'disable':'enable')}</button><button class="btn danger small" onclick="deleteUser(${u.id})">${t('delete')}</button>`:''}</div></td></tr>`).join('');
-  window._users=users;$('content').innerHTML=head('KAMELIZER',t('usTitle'),t('usSub'),addBtn(t('addEmployee'),'openUserForm()'))+`<section class="panel table-panel"><div class="table-scroll"><table style="min-width:820px"><thead><tr><th>${t('username')}</th><th>${t('email')}</th><th>${t('role')}</th><th>${t('accStatus')}</th><th>${t('created')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`}
+  window._users=users;$('content').innerHTML=head('KAMELIZER',t('usTitle'),t('usSub'),addBtn(t('addEmployee'),'openUserForm()'))+`<section class="panel table-panel"><div class="table-scroll"><table style="min-width:970px"><thead><tr><th>${t('username')}</th><th>${t('email')}</th><th>${t('role')}</th><th>${t('accessRules')}</th><th>${t('accStatus')}</th><th>${t('created')}</th><th>${t('actions')}</th></tr></thead><tbody>${rows}</tbody></table></div></section>`}
 function openUserForm(id){const u=id?window._users.find(x=>x.id===id):{role:'employee',status:'active'};
+  const isNew=!id,mode=(dashboard)=>isAdmin()&&u.role==='super_admin'?'edit':isNew?(dashboard==='internet'?(u.role==='mobile_lines_manager'?'none':'view'):(u.role==='mobile_lines_manager'?'edit':'none')):(u[dashboard+'_edit']?'edit':u[dashboard+'_access']?'view':'none');
   openModal({title:t(id?'editUser':'addEmployee'),sub:t('roleChangeNote'),fields:[{k:'username',label:t('username'),value:u.username,required:true},{k:'email',label:t('email'),type:'email',value:u.email,required:true},
-   {k:'role',label:t('role'),type:'select',value:u.role,opts:[['employee',t('roleEmployee')],['super_admin',t('roleAdmin')]]},{k:'status',label:t('accStatus'),type:'select',value:u.status,opts:[['active',t('active')],['disabled',t('disabled')]]},
+   {k:'role',label:t('role'),type:'select',value:u.role,opts:[['employee',t('roleEmployee')],['mobile_lines_manager',t('roleMobileManager')],['super_admin',t('roleAdmin')]]},{k:'status',label:t('accStatus'),type:'select',value:u.status,opts:[['active',t('active')],['disabled',t('disabled')]]},
+   {k:'internet_permission',label:t('internetPermission'),type:'select',value:mode('internet'),disabled:u.role==='super_admin',opts:[['none',t('permissionNone')],['view',t('permissionView')],['edit',t('permissionEdit')]]},
+   {k:'mobile_permission',label:t('mobilePermission'),type:'select',value:mode('mobile'),disabled:u.role==='super_admin',opts:[['none',t('permissionNone')],['view',t('permissionView')],['edit',t('permissionEdit')]]},
    ...(id?[]:[{k:'password',label:t('pwMin'),type:'password',required:true,full:true}])],
-   onSave:async v=>{await api('/api/users',{...v,id});toast(t('saved'));await render()}})}
+   onSave:async v=>{await api('/api/users',{...v,id});toast(t('saved'));await render()}});
+  $('f_role').addEventListener('change',ev=>{
+    const role=ev.target.value;
+    $('f_internet_permission').value=role==='super_admin'?'edit':role==='mobile_lines_manager'?'none':'view';
+    $('f_mobile_permission').value=role==='super_admin'||role==='mobile_lines_manager'?'edit':'none';
+    $('f_internet_permission').disabled=$('f_mobile_permission').disabled=role==='super_admin';
+  });
+}
 function openPwForm(id){openModal({title:t('changePw'),sub:window._users.find(x=>x.id===id).username,fields:[{k:'password',label:t('newPw'),type:'password',required:true,full:true}],onSave:async v=>{await api('/api/users/password',{id,password:v.password});toast(t('saved'))}})}
 async function toggleUser(id){const u=window._users.find(x=>x.id===id);try{await api('/api/users',{...u,status:u.status==='active'?'disabled':'active'});await render()}catch(e){toast(e.message)}}
 async function deleteUser(id){const u=window._users.find(x=>x.id===id);if(!await confirmBox(t('delUserTitle'),t('delUserMsg').replace('{name}',u.username),t('delete')))return;try{await api('/api/users/delete',{id});toast(t('deleted'));await render()}catch(e){toast(e.message)}}

@@ -1,5 +1,5 @@
 """Kamelizer V2 - Network Dashboard server (stdlib + SQLite).
-Roles: super_admin (full control) / employee (view only). Every write is enforced here, server-side."""
+Roles: super_admin, employee, and mobile_lines_manager. Writes are enforced server-side."""
 import json, os, re, sqlite3, secrets, hmac, time, base64, tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
@@ -48,7 +48,12 @@ with open(os.path.join(BASE, 'index.html'), 'r', encoding='utf-8') as _f: HTML =
 with open(os.path.join(BASE, 'kamelizer-logo.webp'), 'rb') as _f:
     HTML = HTML.replace('__KAMELIZER_LOGO__', 'data:image/webp;base64,' + base64.b64encode(_f.read()).decode('ascii'))
 
-def public_user(r): return {'id': r['id'], 'username': r['username'], 'email': r['email'], 'role': r['role'], 'status': r['status']}
+def public_user(r):
+    return {'id': r['id'], 'username': r['username'], 'email': r['email'], 'role': r['role'],
+            'status': r['status'], 'internet_access': bool(r['internet_access']) or r['role'] == 'super_admin',
+            'internet_edit': bool(r['internet_edit']) or r['role'] == 'super_admin',
+            'mobile_access': bool(r['mobile_access']) or r['role'] == 'super_admin',
+            'mobile_edit': bool(r['mobile_edit']) or r['role'] == 'super_admin'}
 
 def payload(h):
     n = int(h.headers.get('Content-Length', '0') or 0)
@@ -109,6 +114,32 @@ def h_branch_delete(c, u, d):
     c.execute('DELETE FROM branches WHERE id=?', (bid,))
     return {'deleted_lines': n}
 
+def h_mobile_branch_save(c, u, d):
+    name = s(d.get('name'))
+    if not name: raise ApiError('Mobile branch name is required.')
+    values = (name, s(d.get('address')), s(d.get('contact_name')), s(d.get('contact_phone')), s(d.get('notes')))
+    try:
+        if d.get('id'):
+            bid = int(d['id'])
+            if c.execute('''UPDATE mobile_branches SET name=?,address=?,contact_name=?,contact_phone=?,notes=?
+                            WHERE id=?''', values + (bid,)).rowcount == 0:
+                raise ApiError('Mobile branch not found.', 404)
+            return {'id': bid}
+        cur = c.execute('''INSERT INTO mobile_branches(name,address,contact_name,contact_phone,notes,created_at)
+                           VALUES(?,?,?,?,?,datetime('now'))''', values)
+        return {'id': cur.lastrowid}
+    except sqlite3.IntegrityError:
+        raise ApiError('A mobile branch with this name already exists.', 409)
+
+def h_mobile_branch_delete(c, u, d):
+    bid = int(d.get('id') or 0)
+    if not d.get('confirm'): raise ApiError('Deletion must be confirmed.')
+    if not c.execute('SELECT 1 FROM mobile_branches WHERE id=?', (bid,)).fetchone():
+        raise ApiError('Mobile branch not found.', 404)
+    lines = c.execute('SELECT COUNT(*) FROM mobile_lines WHERE branch_id=?', (bid,)).fetchone()[0]
+    c.execute('DELETE FROM mobile_branches WHERE id=?', (bid,))
+    return {'deleted_mobile_lines': lines}
+
 SERVICE_SETS = {'internet': {'internet'}, 'landline': {'landline'}, 'both': {'internet', 'landline'}}
 
 def apply_services(c, lid, d):
@@ -139,13 +170,28 @@ def h_line_save(c, u, d):
     if not b: raise ApiError('Please choose a valid branch.')
     st = s(d.get('status')) or 'Not set'
     if st not in LINE_STATUSES: raise ApiError('Invalid line status.')
-    v = (bid, s(d.get('line_name')), s(d.get('line_number')), s(d.get('isp')), s(d.get('connection_type')), s(d.get('quota')), s(d.get('notes')), st)
+    if 'capacity_unit' in d or 'capacity_value' in d:
+        unit = s(d.get('capacity_unit')).upper()
+        if unit not in ('GB', 'MBPS'): raise ApiError('Choose GB or Mbps as the line measurement unit.')
+        unit = 'GB' if unit == 'GB' else 'Mbps'
+        capacity = need_amount(d.get('capacity_value'))
+        old = c.execute('SELECT bandwidth_mbps,quota FROM lines WHERE id=?', (int(d['id']),)).fetchone() if d.get('id') else None
+        bandwidth = capacity if unit == 'Mbps' else (old['bandwidth_mbps'] if old else 0)
+        quota = ('%g GB' % capacity) if unit == 'GB' else (old['quota'] if old and old['quota'] else 'unlimited')
+    else:
+        bandwidth = need_amount(d.get('bandwidth_mbps'))
+        quota = s(d.get('quota'))
+        capacity, unit = db.legacy_line_capacity(d.get('connection_type'), quota, bandwidth)
+    v = (bid, s(d.get('line_name')), s(d.get('line_number')), s(d.get('isp')), s(d.get('connection_type')),
+         quota, s(d.get('notes')), st, bandwidth, capacity, unit)
     if d.get('id'):
         lid = int(d['id'])
-        if c.execute('UPDATE lines SET branch_id=?,line_name=?,line_number=?,isp=?,connection_type=?,quota=?,notes=?,status=? WHERE id=?', v + (lid,)).rowcount == 0:
+        if c.execute('''UPDATE lines SET branch_id=?,line_name=?,line_number=?,isp=?,connection_type=?,quota=?,notes=?,status=?,
+                        bandwidth_mbps=?,capacity_value=?,capacity_unit=? WHERE id=?''', v + (lid,)).rowcount == 0:
             raise ApiError('Line not found.', 404)
     else:
-        lid = c.execute('INSERT INTO lines(branch_id,line_name,line_number,isp,connection_type,quota,notes,status) VALUES(?,?,?,?,?,?,?,?)', v).lastrowid
+        lid = c.execute('''INSERT INTO lines(branch_id,line_name,line_number,isp,connection_type,quota,notes,status,bandwidth_mbps,
+                           capacity_value,capacity_unit) VALUES(?,?,?,?,?,?,?,?,?,?,?)''', v).lastrowid
     apply_services(c, lid, d)
     return {'id': lid}
 
@@ -221,8 +267,23 @@ def h_expense_save(c, u, d):
 def h_user_save(c, u, d):
     username = s(d.get('username')).lower(); email = need_email(d.get('email'))
     role = s(d.get('role') or 'employee').lower(); status = s(d.get('status') or 'active').lower()
-    if role not in ('super_admin', 'employee'): raise ApiError('Role must be Super Admin or Employee.')
+    if role not in ('super_admin', 'employee', 'mobile_lines_manager'): raise ApiError('Invalid user role.')
     if status not in ('active', 'disabled'): raise ApiError('Invalid account status.')
+    def permission(dashboard, default):
+        key = dashboard + '_permission'
+        if key in d:
+            mode = s(d.get(key)).lower()
+            if mode not in ('none', 'view', 'edit'): raise ApiError('Choose No access, View, or Edit for each dashboard.')
+            return (0, 0) if mode == 'none' else (1, 1 if mode == 'edit' else 0)
+        access_value = d.get(dashboard + '_access', default[0])
+        access = 1 if access_value in (True, 1, '1', 'true') else 0
+        edit_value = d.get(dashboard + '_edit', default[1])
+        edit = 1 if edit_value in (True, 1, '1', 'true') else 0
+        return (1 if access or edit else 0), edit
+    internet_access, internet_edit = permission('internet', (role != 'mobile_lines_manager', False))
+    mobile_access, mobile_edit = permission('mobile', (role in ('super_admin', 'mobile_lines_manager'),
+                                                         role in ('super_admin', 'mobile_lines_manager')))
+    if role == 'super_admin': internet_access = internet_edit = mobile_access = mobile_edit = 1
     if len(username) < 3 or not re.match(r'^[a-z0-9._\-]+$', username): raise ApiError('Username: at least 3 characters (letters, numbers, . _ -).')
     try:
         if d.get('id'):
@@ -231,13 +292,20 @@ def h_user_save(c, u, d):
             if old['role'] == 'super_admin' and old['status'] == 'active' and (role != 'super_admin' or status != 'active') and active_admins(c, uid) == 0:
                 raise ApiError('You cannot demote or disable the last active Super Admin.')
             if uid == u['id'] and (role != 'super_admin' or status != 'active'): raise ApiError('You cannot demote or disable your own account.')
-            c.execute('UPDATE users SET username=?,email=?,role=?,status=? WHERE id=?', (username, email, role, status, uid))
-            if old['role'] != role or status != 'active' or old['username'] != username: drop_sessions_for(uid)
+            c.execute('''UPDATE users SET username=?,email=?,role=?,status=?,internet_access=?,mobile_access=?,
+                         internet_edit=?,mobile_edit=? WHERE id=?''',
+                      (username, email, role, status, internet_access, mobile_access, internet_edit, mobile_edit, uid))
+            if (old['role'] != role or old['internet_access'] != internet_access or old['mobile_access'] != mobile_access
+                    or old['internet_edit'] != internet_edit or old['mobile_edit'] != mobile_edit
+                    or status != 'active' or old['username'] != username):
+                drop_sessions_for(uid)
             return {'id': uid}
         pw = str(d.get('password') or '')
         if len(pw) < 10: raise ApiError('Password must be at least 10 characters.')
         salt, dig = db.hash_new(pw)
-        cur = c.execute('INSERT INTO users(username,email,role,status,salt,password_hash) VALUES(?,?,?,?,?,?)', (username, email, role, status, salt, dig))
+        cur = c.execute('''INSERT INTO users(username,email,role,status,salt,password_hash,internet_access,mobile_access,
+                           internet_edit,mobile_edit) VALUES(?,?,?,?,?,?,?,?,?,?)''',
+                        (username, email, role, status, salt, dig, internet_access, mobile_access, internet_edit, mobile_edit))
         return {'id': cur.lastrowid}
     except sqlite3.IntegrityError: raise ApiError('This username already exists.', 409)
 
@@ -323,6 +391,128 @@ def h_recipient_delete(c, u, d):
     if c.execute('DELETE FROM alert_recipients WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0: raise ApiError('Recipient not found.', 404)
     return {}
 
+def h_mobile_line_save(c, u, d):
+    bid = int(d.get('branch_id') or 0)
+    if not c.execute('SELECT 1 FROM mobile_branches WHERE id=?', (bid,)).fetchone():
+        raise ApiError('Please choose a valid branch.')
+    phone = s(d.get('phone_number'))
+    if len(phone) < 5 or len(phone) > 30 or not re.match(r'^[+0-9][0-9+() \-]*$', phone):
+        raise ApiError('Enter a valid mobile phone number.')
+    providers = {'orange': 'Orange', 'vodafone': 'Vodafone', 'etisalat': 'Etisalat', 'we': 'WE', 'infratec': 'InfraTec'}
+    provider = providers.get(s(d.get('provider')).lower())
+    if not provider: raise ApiError('Choose a valid mobile provider.')
+    subscription = s(d.get('subscription'))
+    if not subscription: raise ApiError('Subscription or package name is required.')
+    cost = need_amount(d.get('package_cost'))
+    recharge = need_amount(d.get('recharge_amount'))
+    renewal = need_date(d.get('renewal_date')) or None
+    values = (bid, phone, provider, subscription, s(d.get('package_details')), cost, recharge, renewal, s(d.get('notes')))
+    try:
+        if d.get('id'):
+            lid = int(d['id'])
+            if c.execute('''UPDATE mobile_lines SET branch_id=?,phone_number=?,provider=?,subscription=?,package_details=?,
+                            package_cost=?,recharge_amount=?,renewal_date=?,notes=?,updated_at=datetime('now') WHERE id=?''',
+                         values + (lid,)).rowcount == 0:
+                raise ApiError('Mobile line not found.', 404)
+            return {'id': lid}
+        cur = c.execute('''INSERT INTO mobile_lines(branch_id,phone_number,provider,subscription,package_details,package_cost,
+                           recharge_amount,renewal_date,notes) VALUES(?,?,?,?,?,?,?,?,?)''', values)
+        return {'id': cur.lastrowid}
+    except sqlite3.IntegrityError:
+        raise ApiError('This mobile phone number is already registered.', 409)
+
+def h_mobile_line_delete(c, u, d):
+    if not d.get('confirm'): raise ApiError('Deletion must be confirmed.')
+    if c.execute('DELETE FROM mobile_lines WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0:
+        raise ApiError('Mobile line not found.', 404)
+    return {}
+
+def h_mobile_invoice_save(c, u, d):
+    line_id = int(d.get('mobile_line_id') or 0)
+    if not c.execute('SELECT 1 FROM mobile_lines WHERE id=?', (line_id,)).fetchone():
+        raise ApiError('Mobile line not found.', 404)
+    amount = need_amount(d.get('amount'))
+    due = need_date(d.get('due_date')) or None
+    status = s(d.get('status') or 'unpaid').lower()
+    if status not in ('paid', 'unpaid'): raise ApiError('Invalid payment status.')
+    paid_at = need_date(d.get('paid_at')) if status == 'paid' and d.get('paid_at') else (
+        datetime.now().strftime('%Y-%m-%d') if status == 'paid' else None)
+    notes = s(d.get('notes'))
+    if d.get('id'):
+        invoice_id = int(d['id'])
+        old = c.execute('SELECT * FROM mobile_invoices WHERE id=?', (invoice_id,)).fetchone()
+        if not old: raise ApiError('Mobile invoice not found.', 404)
+        if old['mobile_line_id'] != line_id: raise ApiError('An invoice cannot be moved to another mobile line.')
+        if old['status'] == 'paid' and status == 'paid' and not d.get('paid_at'): paid_at = old['paid_at']
+        c.execute('''UPDATE mobile_invoices SET amount=?,due_date=?,status=?,paid_at=?,notes=?,updated_at=datetime('now')
+                     WHERE id=?''', (amount, due, status, paid_at, notes, invoice_id))
+        if old['status'] != 'paid' and status == 'paid' and amount > 0:
+            c.execute('''INSERT INTO mobile_payments(mobile_line_id,mobile_invoice_id,paid_date,amount,description)
+                         VALUES(?,?,?,?,?)''',
+                      (line_id, invoice_id, paid_at, amount, 'Mobile invoice'))
+        return {'id': invoice_id}
+    cur = c.execute('''INSERT INTO mobile_invoices(mobile_line_id,amount,due_date,status,paid_at,notes)
+                       VALUES(?,?,?,?,?,?)''', (line_id, amount, due, status, paid_at, notes))
+    if status == 'paid' and amount > 0:
+        c.execute('''INSERT INTO mobile_payments(mobile_line_id,mobile_invoice_id,paid_date,amount,description)
+                     VALUES(?,?,?,?,?)''', (line_id, cur.lastrowid, paid_at, amount, 'Mobile invoice'))
+    return {'id': cur.lastrowid}
+
+def h_mobile_invoice_status(c, u, d):
+    status = s(d.get('status')).lower()
+    if status not in ('paid', 'unpaid'): raise ApiError('Invalid payment status.')
+    invoice = c.execute('SELECT * FROM mobile_invoices WHERE id=?', (int(d.get('id') or 0),)).fetchone()
+    if not invoice: raise ApiError('Mobile invoice not found.', 404)
+    paid_at = need_date(d.get('paid_at')) if status == 'paid' and d.get('paid_at') else (
+        datetime.now().strftime('%Y-%m-%d') if status == 'paid' else None)
+    c.execute("UPDATE mobile_invoices SET status=?,paid_at=?,updated_at=datetime('now') WHERE id=?",
+              (status, paid_at, invoice['id']))
+    if status == 'paid' and d.get('record_payment') and invoice['status'] != 'paid':
+        amount = need_amount(d.get('payment_amount', invoice['amount']))
+        if amount > 0:
+            c.execute('''INSERT INTO mobile_payments(mobile_line_id,mobile_invoice_id,paid_date,amount,description)
+                         VALUES(?,?,?,?,?)''',
+                      (invoice['mobile_line_id'], invoice['id'], paid_at, amount, s(d.get('description')) or 'Mobile invoice'))
+    return {}
+
+def h_mobile_invoice_renew(c, u, d):
+    old = c.execute('SELECT * FROM mobile_invoices WHERE id=?', (int(d.get('id') or 0),)).fetchone()
+    if not old: raise ApiError('Mobile invoice not found.', 404)
+    due = need_date(d.get('due_date'))
+    if not due:
+        if not old['due_date']: raise ApiError('Choose the next renewal date.')
+        cur = datetime.strptime(old['due_date'], '%Y-%m-%d').date()
+        month = cur.month % 12 + 1
+        year = cur.year + (1 if cur.month == 12 else 0)
+        import calendar
+        due = date(year, month, min(cur.day, calendar.monthrange(year, month)[1])).isoformat()
+    invoice_id = c.execute('''INSERT INTO mobile_invoices(mobile_line_id,amount,due_date,status,notes)
+                              VALUES(?,?,?,'unpaid',?)''',
+                           (old['mobile_line_id'], old['amount'], due, old['notes'])).lastrowid
+    return {'id': invoice_id, 'due_date': due}
+
+def h_mobile_invoice_delete(c, u, d):
+    if c.execute('DELETE FROM mobile_invoices WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0:
+        raise ApiError('Mobile invoice not found.', 404)
+    return {}
+
+def h_mobile_payment_save(c, u, d):
+    line_id = int(d.get('mobile_line_id') or 0)
+    if not c.execute('SELECT 1 FROM mobile_lines WHERE id=?', (line_id,)).fetchone():
+        raise ApiError('Mobile line not found.', 404)
+    paid_date = need_date(d.get('paid_date'), True)
+    amount = need_amount(d.get('amount'))
+    if amount <= 0: raise ApiError('A payment amount must be greater than zero.')
+    invoice_id = int(d.get('mobile_invoice_id') or 0) or None
+    if invoice_id:
+        inv = c.execute('SELECT mobile_line_id FROM mobile_invoices WHERE id=?', (invoice_id,)).fetchone()
+        if not inv or inv['mobile_line_id'] != line_id:
+            raise ApiError('Choose an invoice that belongs to this mobile line.')
+    c.execute('''INSERT INTO mobile_payments(mobile_line_id,mobile_invoice_id,paid_date,amount,description)
+                 VALUES(?,?,?,?,?)''',
+              (line_id, invoice_id, paid_date, amount, s(d.get('description'))))
+    return {}
+
 POST_ROUTES = {
     '/api/branches': h_branch_save, '/api/branches/archive': h_branch_archive, '/api/branches/delete': h_branch_delete,
     '/api/lines': h_line_save, '/api/lines/archive': h_line_archive, '/api/lines/delete': h_line_delete,
@@ -331,6 +521,12 @@ POST_ROUTES = {
     '/api/users': h_user_save, '/api/users/password': h_user_password, '/api/users/delete': h_user_delete,
     '/api/settings': h_settings_save,
     '/api/recipients': h_recipient_save, '/api/recipients/delete': h_recipient_delete,
+}
+INTERNET_POST_ROUTES = {
+    '/api/branches', '/api/branches/archive', '/api/branches/delete',
+    '/api/lines', '/api/lines/archive', '/api/lines/delete',
+    '/api/invoices', '/api/invoices/status', '/api/invoices/renew', '/api/invoices/delete',
+    '/api/expenses',
 }
 
 class Handler(BaseHTTPRequestHandler):
@@ -358,7 +554,14 @@ class Handler(BaseHTTPRequestHandler):
         u = self.need_user()
         if u['role'] != 'super_admin': raise ApiError('Employee accounts have view-only access.', 403)
         return u
-
+    def need_dashboard_access(self, dashboard, edit=False):
+        u = self.need_user()
+        if u['role'] == 'super_admin': return u
+        if not u[dashboard + '_access']:
+            raise ApiError('You do not have access to this dashboard.', 403)
+        if edit and not u[dashboard + '_edit']:
+            raise ApiError('This account has view-only access to this dashboard.', 403)
+        return u
     def do_GET(self):
         try: self.route_get(urlparse(self.path).path)
         except ApiError as e: send(self, {'error': str(e)}, e.status)
@@ -371,22 +574,63 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == '/api/session':
                 n = c.execute('SELECT COUNT(*) FROM users').fetchone()[0]
-                return send(self, {'setup_required': n == 0, 'authenticated': bool(self.current_user()), 'user': self.current_user(), 'version': '2.0'})
+                return send(self, {'setup_required': n == 0, 'authenticated': bool(self.current_user()), 'user': self.current_user(), 'version': '2.2'})
             u = self.need_user()
             if path == '/api/data':
+                self.need_dashboard_access('internet')
                 R = lambda q, *a: [dict(r) for r in c.execute(q, a)]
                 return send(self, {
                     'branches': R('SELECT * FROM branches ORDER BY (archived_at IS NOT NULL),name'),
-                    'lines': R('''SELECT l.id,l.branch_id,l.line_name,l.line_number,l.isp,l.connection_type,l.quota,l.notes,l.status,l.archived_at,b.name branch
+                    'lines': R('''SELECT l.id,l.branch_id,l.line_name,l.line_number,l.isp,l.connection_type,l.quota,l.notes,l.status,
+                                         l.bandwidth_mbps,l.capacity_value,l.capacity_unit,l.archived_at,b.name branch
                                   FROM lines l JOIN branches b ON b.id=l.branch_id ORDER BY b.name,l.id'''),
                     'invoices': R('SELECT * FROM invoices ORDER BY invoice_type,id'),
                     'payments': R('''SELECT e.*,b.name branch,l.line_name,l.line_number,l.isp FROM expenses e JOIN lines l ON l.id=e.line_id
                                      JOIN branches b ON b.id=l.branch_id ORDER BY paid_date DESC,e.id DESC'''),
                     'today': alerts.local_now(db.get_settings().get('timezone', 'Africa/Cairo')).strftime('%Y-%m-%d'),
                 })
+            if path == '/api/mobile-data':
+                self.need_dashboard_access('mobile')
+                return send(self, {
+                    'branches': [dict(r) for r in c.execute('SELECT * FROM mobile_branches ORDER BY (archived_at IS NOT NULL),name')],
+                    'today': alerts.local_now(db.get_settings().get('timezone', 'Africa/Cairo')).strftime('%Y-%m-%d'),
+                    'mobile_lines': [dict(r) for r in c.execute('''
+                    SELECT m.*,b.name branch,b.archived_at branch_archived_at
+                    FROM mobile_lines m JOIN mobile_branches b ON b.id=m.branch_id
+                    ORDER BY b.name,m.phone_number''')],
+                    'mobile_invoices': [dict(r) for r in c.execute('''
+                    SELECT i.*,m.phone_number,m.provider,m.branch_id,b.name branch
+                    FROM mobile_invoices i JOIN mobile_lines m ON m.id=i.mobile_line_id
+                    JOIN mobile_branches b ON b.id=m.branch_id ORDER BY i.due_date DESC,i.id DESC''')],
+                    'mobile_payments': [dict(r) for r in c.execute('''
+                    SELECT p.*,m.phone_number,m.provider,m.branch_id,b.name branch
+                    FROM mobile_payments p JOIN mobile_lines m ON m.id=p.mobile_line_id
+                    JOIN mobile_branches b ON b.id=m.branch_id ORDER BY p.paid_date DESC,p.id DESC''')]})
+            if path == '/api/mobile-reports':
+                self.need_dashboard_access('mobile')
+                return send(self, {'branches': [dict(r) for r in c.execute('''
+                    SELECT b.id branch_id,b.name branch,b.archived_at,
+                           COALESCE(m.line_count,0) line_count,COALESCE(m.monthly_package_cost,0) monthly_package_cost,
+                           COALESCE(m.recharge_total,0) recharge_total,
+                           COALESCE(i.invoice_total,0) invoice_total,COALESCE(i.paid_total,0) paid_total,
+                           COALESCE(i.unpaid_total,0) unpaid_total,COALESCE(p.payment_total,0) payment_total
+                    FROM mobile_branches b
+                    LEFT JOIN (SELECT branch_id,COUNT(*) line_count,SUM(package_cost) monthly_package_cost,SUM(recharge_amount) recharge_total
+                               FROM mobile_lines GROUP BY branch_id) m ON m.branch_id=b.id
+                    LEFT JOIN (SELECT m.branch_id,SUM(i.amount) invoice_total,
+                                      SUM(CASE WHEN i.status='paid' THEN i.amount ELSE 0 END) paid_total,
+                                      SUM(CASE WHEN i.status='unpaid' THEN i.amount ELSE 0 END) unpaid_total
+                               FROM mobile_invoices i JOIN mobile_lines m ON m.id=i.mobile_line_id
+                               GROUP BY m.branch_id) i ON i.branch_id=b.id
+                    LEFT JOIN (SELECT m.branch_id,SUM(p.amount) payment_total
+                               FROM mobile_payments p JOIN mobile_lines m ON m.id=p.mobile_line_id
+                               GROUP BY m.branch_id) p ON p.branch_id=b.id
+                    ORDER BY b.name''')]})
             u = self.need_admin()   # everything below is administration
             if path == '/api/users':
-                return send(self, {'users': [dict(r) for r in c.execute('SELECT id,username,email,role,status,created_at FROM users ORDER BY (role<>\'super_admin\'),username')]})
+                return send(self, {'users': [dict(r) for r in c.execute('''SELECT id,username,email,role,status,internet_access,mobile_access,
+                    internet_edit,mobile_edit,created_at
+                    FROM users ORDER BY (role<>'super_admin'),username''')]})
             if path == '/api/settings':
                 st = db.get_settings()
                 keep = ('alerts_enabled', 'alert_days_before', 'alert_send_hour', 'dashboard_url', 'smtp_host', 'smtp_port', 'smtp_security', 'smtp_user', 'mail_from', 'mail_from_name', 'last_alert_run')
@@ -420,7 +664,34 @@ class Handler(BaseHTTPRequestHandler):
                 jar = SimpleCookie(); jar.load(self.headers.get('Cookie', '')); m = jar.get(SESSION_COOKIE)
                 if m: SESSIONS.pop(m.value, None)
                 return send(self, {'ok': True}, cookie=session_cookie('', 0))
-            user = self.need_admin()   # ALL remaining POSTs are write/administration actions -> Super Admin only
+            if path.startswith('/api/mobile-branches'):
+                user = self.need_dashboard_access('mobile', edit=True)
+                fn = {'/api/mobile-branches': h_mobile_branch_save,
+                      '/api/mobile-branches/delete': h_mobile_branch_delete}.get(path)
+                if not fn: raise ApiError('Not found', 404)
+                c = db.conn(); c.execute('BEGIN IMMEDIATE')
+                res = fn(c, user, d); c.commit()
+                return send(self, dict(ok=True, **(res or {})))
+            if path.startswith('/api/mobile-lines'):
+                user = self.need_dashboard_access('mobile', edit=True)
+                fn = {'/api/mobile-lines': h_mobile_line_save, '/api/mobile-lines/delete': h_mobile_line_delete}.get(path)
+                if not fn: raise ApiError('Not found', 404)
+                c = db.conn(); c.execute('BEGIN IMMEDIATE')
+                res = fn(c, user, d); c.commit()
+                return send(self, dict(ok=True, **(res or {})))
+            if path.startswith('/api/mobile-invoices') or path == '/api/mobile-payments':
+                user = self.need_dashboard_access('mobile', edit=True)
+                routes = {'/api/mobile-invoices': h_mobile_invoice_save,
+                          '/api/mobile-invoices/status': h_mobile_invoice_status,
+                          '/api/mobile-invoices/renew': h_mobile_invoice_renew,
+                          '/api/mobile-invoices/delete': h_mobile_invoice_delete,
+                          '/api/mobile-payments': h_mobile_payment_save}
+                fn = routes.get(path)
+                if not fn: raise ApiError('Not found', 404)
+                c = db.conn(); c.execute('BEGIN IMMEDIATE')
+                res = fn(c, user, d); c.commit()
+                return send(self, dict(ok=True, **(res or {})))
+            user = self.need_dashboard_access('internet', edit=True) if path in INTERNET_POST_ROUTES else self.need_admin()
             if path == '/api/email/test':
                 to = need_email(d.get('to')); st = db.get_settings()
                 it = {'invoice_id': None, 'recipient_id': None, 'email': to, 'branch_name': '—', 'line_number': '—', 'invoice_type': 'test',
@@ -475,7 +746,9 @@ class Handler(BaseHTTPRequestHandler):
             if len(un) < 3: raise ApiError('Username must contain at least 3 characters.')
             if len(pw) < 10: raise ApiError('Password must be at least 10 characters.')
             salt, dig = db.hash_new(pw)
-            cur = c.execute("INSERT INTO users(username,email,role,status,salt,password_hash) VALUES(?,?,'super_admin','active',?,?)", (un, em, salt, dig)); c.commit()
+            cur = c.execute("""INSERT INTO users(username,email,role,status,salt,password_hash,internet_access,mobile_access,
+                               internet_edit,mobile_edit)
+                               VALUES(?,?,'super_admin','active',?,?,1,1,1,1)""", (un, em, salt, dig)); c.commit()
             token = self.new_session(cur.lastrowid)
             return send(self, {'ok': True}, cookie=session_cookie(token))
         finally: c.close()
@@ -504,6 +777,6 @@ if __name__ == '__main__':
     db.ensure_schema()
     if os.environ.get('KAMELIZER_DISABLE_SCHEDULER') != '1': alerts.start_scheduler()
     host = os.environ.get('KAMELIZER_HOST', '127.0.0.1'); port = int(os.environ.get('KAMELIZER_PORT', '8765'))
-    print(f'Kamelizer Network Dashboard V2 running at http://{host}:{port}')
+    print(f'Kamelizer Network Dashboard V2.2 running at http://{host}:{port}')
     print('Keep this window open while using the dashboard. Press Ctrl+C to stop.')
     make_server(host, port).serve_forever()
