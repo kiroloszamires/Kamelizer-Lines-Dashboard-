@@ -45,6 +45,55 @@ def mail_status(settings):
             'password_set': bool(cfg['password']),
             'configured': bool(cfg['host'] and cfg['from_addr'])}
 
+def build_account_invitation(settings, invitation_url, email, username, role, expires_at):
+    role_names = {
+        'super_admin': 'Super Admin',
+        'employee': 'Employee',
+        'mobile_lines_manager': 'Mobile Lines Manager',
+    }
+    role_name = role_names.get(role, role)
+    safe_email = html.escape(email)
+    safe_username = html.escape(username)
+    safe_role = html.escape(role_name)
+    safe_expiry = html.escape(expires_at)
+    safe_url = html.escape(invitation_url, quote=True)
+    text = (
+        'Kamelizer account invitation\n\n'
+        f'Email: {email}\n'
+        f'Username: {username}\n'
+        f'Role: {role_name}\n'
+        f'Invitation expires: {expires_at}\n\n'
+        f'Accept invitation: {invitation_url}\n'
+    )
+    body = f'''
+<div style="background:#edf2ee;padding:32px 12px;font-family:Segoe UI,Arial,sans-serif;color:#202d2a">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:auto">
+    <tr><td style="background:#17332f;border-radius:18px 18px 0 0;padding:24px 28px;color:#ffffff">
+      <div style="font-size:22px;font-weight:800;letter-spacing:-.4px">kamelizer</div>
+    </td></tr>
+    <tr><td style="background:#ffffff;padding:30px 28px;border:1px solid #e2eae4;border-top:0;border-radius:0 0 18px 18px">
+      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:#c95e48">Account invitation</div>
+      <h1 style="font-size:24px;line-height:1.25;margin:10px 0 12px;color:#1f342d">Create your Kamelizer account</h1>
+      <p style="font-size:14px;line-height:1.65;color:#66756f;margin:0 0 22px">
+        You have been invited to access the Kamelizer portal. Use this invitation to set your username and password.
+      </p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8faf8;border:1px solid #e7ece8;border-radius:12px">
+        <tr><td style="padding:10px 14px;font-size:12px;color:#75817d;border-bottom:1px solid #e7ece8">Email</td><td style="padding:10px 14px;font-size:12px;font-weight:700;color:#20312c;border-bottom:1px solid #e7ece8">{safe_email}</td></tr>
+        <tr><td style="padding:10px 14px;font-size:12px;color:#75817d;border-bottom:1px solid #e7ece8">Username</td><td style="padding:10px 14px;font-size:12px;font-weight:700;color:#20312c;border-bottom:1px solid #e7ece8">{safe_username}</td></tr>
+        <tr><td style="padding:10px 14px;font-size:12px;color:#75817d;border-bottom:1px solid #e7ece8">Role</td><td style="padding:10px 14px;font-size:12px;font-weight:700;color:#20312c;border-bottom:1px solid #e7ece8">{safe_role}</td></tr>
+        <tr><td style="padding:10px 14px;font-size:12px;color:#75817d">Expires</td><td style="padding:10px 14px;font-size:12px;font-weight:700;color:#20312c">{safe_expiry}</td></tr>
+      </table>
+      <p style="margin:24px 0 18px">
+        <a href="{safe_url}" style="display:inline-block;background:#e4775f;color:#ffffff;text-decoration:none;border-radius:10px;padding:13px 18px;font-size:13px;font-weight:800">Accept invitation</a>
+      </p>
+      <p style="font-size:11px;line-height:1.6;color:#87948d;margin:0">
+        This invitation is valid for 7 days and can only be used once. If you did not expect this email, you can ignore it.
+      </p>
+    </td></tr>
+  </table>
+</div>'''
+    return text, body
+
 def send_mail(settings, to_addr, subject, text_body, html_body=None):
     cfg = mail_config(settings)
     if not cfg['host'] or not cfg['from_addr']:

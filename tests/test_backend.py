@@ -74,7 +74,8 @@ assert c.execute('select count(*) from mobile_payments').fetchone()[0]==0
 assert c.execute('select count(*) from mobile_branches').fetchone()[0]==0, 'mobile test fixture should be clean and independent'
 inv = c.execute('select count(*) from invoices').fetchone()[0]
 print('migrated users OK; lines',old_lines,'branches',old_branches,'invoices created',inv)
-print('pre-migration backups:', os.listdir(os.path.join(_tmp,'backups')))
+backup_dir=os.path.join(_tmp,'backups')
+print('pre-migration backups:', os.listdir(backup_dir) if os.path.isdir(backup_dir) else [])
 # give accounts known passwords for API tests (test copy only)
 for name,pw in [('zamires','AdminPass12345'),('ahmed','EmployeePass123')]:
     s_,d_=db.hash_new(pw); c.execute('update users set salt=?,password_hash=?,email=? where username=?',(s_,d_,name+'@example.com',name))

@@ -336,6 +336,8 @@ def h_user_save(c, u, d):
             c.execute('''UPDATE users SET username=?,email=?,role=?,status=?,internet_access=?,mobile_access=?,
                          internet_edit=?,mobile_edit=? WHERE id=?''',
                       (username, email, role, status, internet_access, mobile_access, internet_edit, mobile_edit, uid))
+            if old['email'].lower() != email.lower():
+                c.execute("UPDATE account_invitations SET email=? WHERE user_id=? AND used_at IS NULL", (email, uid))
             if (old['role'] != role or old['internet_access'] != internet_access or old['mobile_access'] != mobile_access
                     or old['internet_edit'] != internet_edit or old['mobile_edit'] != mobile_edit
                     or status != 'active' or old['username'] != username):
@@ -364,7 +366,8 @@ def h_user_save(c, u, d):
                       (uid, email, token_hash, expires_at))
             base = (db.get_settings().get('dashboard_url') or '').rstrip('/')
             invitation_url = (base + '/?invite=' + quote(token, safe='')) if base else '/?invite=' + quote(token, safe='')
-            return {'id': uid, 'invitation': True, 'email': email, 'invitation_url': invitation_url}
+            return {'id': uid, 'invitation': True, 'email': email, 'username': username,
+                    'role': role, 'expires_at': expires_at, 'invitation_url': invitation_url}
         return {'id': uid, 'invitation': False}
     except sqlite3.IntegrityError: raise ApiError('This username already exists.', 409)
 
@@ -710,7 +713,10 @@ class Handler(BaseHTTPRequestHandler):
             u = self.need_admin()   # everything below is administration
             if path == '/api/users':
                 return send(self, {'users': [dict(r) for r in c.execute('''SELECT id,username,email,role,status,internet_access,mobile_access,
-                    internet_edit,mobile_edit,created_at
+                    internet_edit,mobile_edit,created_at,
+                    EXISTS(SELECT 1 FROM account_invitations ai
+                           WHERE ai.user_id=users.id AND ai.used_at IS NULL
+                             AND ai.expires_at >= datetime('now','localtime')) AS invitation_pending
                     FROM users ORDER BY (role<>'super_admin'),username''')]})
             if path == '/api/settings':
                 st = db.get_settings()
@@ -778,6 +784,30 @@ class Handler(BaseHTTPRequestHandler):
                 jar = SimpleCookie(); jar.load(self.headers.get('Cookie', '')); m = jar.get(SESSION_COOKIE)
                 if m: SESSIONS.pop(m.value, None)
                 return send(self, {'ok': True}, cookie=session_cookie('', 0))
+            if path == '/api/invitations/resend':
+                user = self.need_admin()
+                uid = int(d.get('user_id') or 0)
+                c = db.conn(); c.execute('BEGIN IMMEDIATE')
+                row = c.execute('SELECT id,username,email,status,role FROM users WHERE id=?', (uid,)).fetchone()
+                if not row: raise ApiError('User not found.', 404)
+                email = need_email(row['email'])
+                base = (db.get_settings().get('dashboard_url') or '').rstrip('/')
+                if not base: raise ApiError('Set the dashboard URL in settings before sending invitations.', 409)
+                c.execute("UPDATE account_invitations SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL", (uid,))
+                token = secrets.token_urlsafe(32)
+                token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+                expires_at = (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d %H:%M:%S')
+                c.execute('INSERT INTO account_invitations(user_id,email,token_hash,expires_at) VALUES(?,?,?,?)',
+                          (uid, email, token_hash, expires_at))
+                c.commit()
+                invitation_url = base + '/?invite=' + quote(token, safe='')
+                st = db.get_settings()
+                try:
+                    text, html = alerts.build_account_invitation(st, invitation_url, email, row['username'], row['role'], expires_at)
+                    alerts.send_mail(st, email, 'Invitation to Kamelizer', text, html)
+                except Exception as e:
+                    raise ApiError('Invitation could not be emailed: %s' % e, 502)
+                return send(self, {'ok': True, 'email': email})
             if path.startswith('/api/mobile-branches'):
                 user = self.need_dashboard_access('mobile', edit=True)
                 fn = {'/api/mobile-branches': h_mobile_branch_save,
@@ -793,9 +823,8 @@ class Handler(BaseHTTPRequestHandler):
                         base = (st.get('dashboard_url') or '').rstrip('/')
                         invitation_url = base + invitation_url if base else invitation_url
                     try:
-                        alerts.send_mail(st, res['email'], 'You are invited to Kamelizer',
-                                         'You have been invited to create your Kamelizer account.\nOpen this invitation: ' + invitation_url,
-                                         '<p>You have been invited to create your Kamelizer account.</p><p><a href="' + invitation_url.replace('&','&amp;') + '">Accept invitation</a></p>')
+                        text, html = alerts.build_account_invitation(st, invitation_url, res['email'], res['username'], res['role'], res['expires_at'])
+                        alerts.send_mail(st, res['email'], 'You are invited to Kamelizer', text, html)
                         response['invitation_sent'] = True
                     except Exception as e:
                         response['invitation_sent'] = False
