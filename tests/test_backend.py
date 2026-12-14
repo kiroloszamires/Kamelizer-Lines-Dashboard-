@@ -220,6 +220,8 @@ invitation_token=r['invitation_url'].split('invite=',1)[1]
 invite_client=Client()
 info_status,info=invite_client.req('GET','/api/invitations/accept?token='+invitation_token)
 assert info_status==200 and info['email']=='invitee@company.com'
+st,_=invite_client.req('POST','/api/invitations/accept',{'token':invitation_token,'email':'wrong@company.com','username':'invitee','password':'InvitePass123'})
+assert st==400
 st,_=invite_client.req('POST','/api/invitations/accept',{'token':invitation_token,'email':'invitee@company.com','username':'invitee','password':'InvitePass123'})
 assert st==200
 assert Client().req('POST','/api/login',{'username':'invitee@company.com','password':'InvitePass123'})[0]==200

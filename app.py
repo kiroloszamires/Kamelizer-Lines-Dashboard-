@@ -793,13 +793,9 @@ class Handler(BaseHTTPRequestHandler):
                 email = need_email(row['email'])
                 base = (db.get_settings().get('dashboard_url') or '').rstrip('/')
                 if not base: raise ApiError('Set the dashboard URL in settings before sending invitations.', 409)
-                c.execute("UPDATE account_invitations SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL", (uid,))
                 token = secrets.token_urlsafe(32)
                 token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
                 expires_at = (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d %H:%M:%S')
-                c.execute('INSERT INTO account_invitations(user_id,email,token_hash,expires_at) VALUES(?,?,?,?)',
-                          (uid, email, token_hash, expires_at))
-                c.commit()
                 invitation_url = base + '/?invite=' + quote(token, safe='')
                 st = db.get_settings()
                 try:
@@ -807,6 +803,10 @@ class Handler(BaseHTTPRequestHandler):
                     alerts.send_mail(st, email, 'Invitation to Kamelizer', text, html)
                 except Exception as e:
                     raise ApiError('Invitation could not be emailed: %s' % e, 502)
+                c.execute("UPDATE account_invitations SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL", (uid,))
+                c.execute('INSERT INTO account_invitations(user_id,email,token_hash,expires_at) VALUES(?,?,?,?)',
+                          (uid, email, token_hash, expires_at))
+                c.commit()
                 return send(self, {'ok': True, 'email': email})
             if path.startswith('/api/mobile-branches'):
                 user = self.need_dashboard_access('mobile', edit=True)
