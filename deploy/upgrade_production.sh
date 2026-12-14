@@ -99,6 +99,7 @@ mkdir -p "/etc/systemd/system/$SERVICE.service.d"
 cat > "/etc/systemd/system/$SERVICE.service.d/v2.conf" <<UNIT
 [Service]
 EnvironmentFile=-/etc/kamelizer/kamelizer.env
+Environment=APP_HTTPS=1
 UNIT
 systemctl daemon-reload
 

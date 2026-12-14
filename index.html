@@ -348,7 +348,7 @@ button.inv-chip:hover{border-color:#a8c5bb}
 'use strict';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={branches:[],lines:[],invoices:[],payments:[],today:'',mobile_lines:[],mobile_branches:[],mobile_invoices:[],mobile_payments:[]},me=null,lang='en',page='hub',mode='hub',arg=null,flash=null,showArchived=false;
+let S={branches:[],lines:[],invoices:[],payments:[],today:'',mobile_lines:[],mobile_branches:[],mobile_invoices:[],mobile_payments:[]},me=null,csrfToken='',lang='en',page='hub',mode='hub',arg=null,flash=null,showArchived=false;
 try{lang=localStorage.getItem('kz_lang')||'en'}catch(e){}
 const T={};function D(k,en,ar){T[k]={en,ar}}
 const t=k=>(T[k]&&(T[k][lang]||T[k].en))||k;
@@ -426,7 +426,9 @@ const canSeeMobile=()=>!!me&&(isAdmin()||me.mobile_access);
 const canEditInternet=()=>!!me&&(isAdmin()||me.internet_edit);
 const canEditMobile=()=>!!me&&(isAdmin()||me.mobile_edit);
 async function api(path,body){
-  const o=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const headers={'Content-Type':'application/json'};
+  if(csrfToken)headers['X-CSRF-Token']=csrfToken;
+  const o=body===undefined?{}:{method:'POST',headers,body:JSON.stringify(body)};
   const r=await fetch(path,o);let d={};try{d=await r.json()}catch(e){}
   if(r.status===401&&path!=='/api/login'){showAuth();throw new Error(d.error||'Signed out')}
   if(!r.ok)throw new Error(d.error||('Error '+r.status));return d}
@@ -490,7 +492,7 @@ async function submitAuth(ev){ev.preventDefault();const e=$('authError');e.style
     await api(setupMode?'/api/setup':inviteMode?'/api/invitations/accept':'/api/login',body);$('aPass').value='';
     if(inviteMode){history.replaceState({},'',location.pathname);inviteMode=false}
     await boot()}catch(x){e.textContent=x.message;e.style.display='block'}return false}
-async function logout(){try{await api('/api/logout',{})}catch(e){}me=null;showAuth()}
+async function logout(){try{await api('/api/logout',{})}catch(e){}me=null;csrfToken='';showAuth()}
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('rtl',lang==='ar');
   $('languageToggle').textContent=lang==='ar'?'English':'العربية';document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
 function toggleLang(){lang=lang==='ar'?'en':'ar';try{localStorage.setItem('kz_lang',lang)}catch(e){}applyLang();if(me){render()}else showAuth(setupMode)}
@@ -501,6 +503,7 @@ async function boot(){
     try{const info=await api('/api/invitations/accept?token='+encodeURIComponent(inviteToken));showAuth(false,inviteToken);$('aEmail').value=info.email;$('aUser').value=info.username||'';return}catch(e){showAuth(false,'');$('authError').textContent=e.message;$('authError').style.display='block';return}
   }
   const s=await api('/api/session');
+  csrfToken=s.csrf||'';
   if(s.setup_required){applyLang();return showAuth(true)}
   if(!s.authenticated){applyLang();return showAuth(false)}
   me=s.user;document.body.classList.toggle('is-employee',!isAdmin());document.body.classList.toggle('no-internet-edit',!canEditInternet());document.body.classList.toggle('no-mobile-edit',!canEditMobile());$('authScreen').hidden=true;$('appShell').hidden=false;applyLang();

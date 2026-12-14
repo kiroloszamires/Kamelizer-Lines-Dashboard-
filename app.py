@@ -9,8 +9,9 @@ import db, alerts
 
 BASE = db.BASE
 SESSION_COOKIE = 'branch_network_session'
-SESSIONS = {}            # token -> {'id':user_id, 'exp':ts}
+SESSIONS = {}            # token -> {'id':user_id, 'exp':ts, 'csrf':token}
 FAILED_LOGINS = {}       # username -> [timestamps]
+FAILED_LOGIN_IPS = {}    # client_ip -> [timestamps]
 EMAIL_RE = re.compile(r'^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$')
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 LINE_STATUSES = {'Open', 'Suspended', 'Closed', 'Not set'}
@@ -56,6 +57,11 @@ def public_user(r):
             'mobile_edit': bool(r['mobile_edit']) or r['role'] == 'super_admin'}
 
 def payload(h):
+    ct = s(h.headers.get('Content-Type')).lower()
+    if ct and not ct.startswith('application/json'):
+        raise ApiError('Content-Type must be application/json.', 415)
+    if not ct:
+        raise ApiError('Content-Type must be application/json.', 415)
     n = int(h.headers.get('Content-Length', '0') or 0)
     if n > MAX_BODY: raise ApiError('Request too large.', 413)
     try: d = json.loads(h.rfile.read(n) or b'{}')
@@ -67,7 +73,10 @@ def send(h, data, status=200, typ='application/json; charset=utf-8', cookie=None
     b = data if isinstance(data, bytes) else (json.dumps(data, ensure_ascii=False).encode() if typ.startswith('application/json') else data.encode())
     h.send_response(status); h.send_header('Content-Type', typ); h.send_header('Content-Length', str(len(b)))
     h.send_header('Cache-Control', 'no-store'); h.send_header('X-Content-Type-Options', 'nosniff'); h.send_header('X-Frame-Options', 'DENY')
-    h.send_header('Referrer-Policy', 'same-origin')
+    h.send_header('Referrer-Policy', 'same-origin'); h.send_header('Cross-Origin-Opener-Policy', 'same-origin')
+    h.send_header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    h.send_header('Content-Security-Policy', "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'")
+    if os.environ.get('APP_HTTPS') == '1': h.send_header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
     if cookie: h.send_header('Set-Cookie', cookie)
     for k, v in (headers or {}).items(): h.send_header(k, v)
     h.end_headers(); h.wfile.write(b)
@@ -604,6 +613,44 @@ class Handler(BaseHTTPRequestHandler):
     server_version = 'Kamelizer'
     def log_message(self, *a): pass
 
+    def client_ip(self):
+        ip = self.client_address[0]
+        if ip in ('127.0.0.1', '::1'):
+            forwarded = s(self.headers.get('X-Forwarded-For'))
+            if forwarded:
+                ip = forwarded.split(',')[0].strip()
+        return ip[:45]
+
+    def validate_origin(self):
+        origin = s(self.headers.get('Origin'))
+        if not origin:
+            return
+        origin_url = urlparse(origin)
+        host = s(self.headers.get('Host')).lower()
+        origin_host = (origin_url.hostname or '').lower()
+        if origin_url.scheme not in ('http', 'https') or not origin_host:
+            raise ApiError('Invalid Origin header.', 403)
+        if origin_url.port:
+            origin_host = origin_host + ':' + str(origin_url.port)
+        allowed = {x.strip().lower().rstrip('/') for x in os.environ.get('KAMELIZER_ALLOWED_ORIGINS', '').split(',') if x.strip()}
+        if origin_url.scheme == 'http' and origin_url.hostname not in ('127.0.0.1', 'localhost', '::1'):
+            raise ApiError('HTTP Origin is not allowed.', 403)
+        if host != origin_host and origin.lower().rstrip('/') not in allowed:
+            raise ApiError('Cross-origin request rejected.', 403)
+
+    def validate_csrf(self, path):
+        public = path in ('/api/login', '/api/setup', '/api/invitations/accept')
+        if public:
+            return
+        jar = SimpleCookie(); jar.load(self.headers.get('Cookie', ''))
+        m = jar.get(SESSION_COOKIE)
+        ses = SESSIONS.get(m.value) if m else None
+        supplied = s(self.headers.get('X-CSRF-Token'))
+        if not ses:
+            raise ApiError('Please sign in again.', 401)
+        if not supplied or not hmac.compare_digest(supplied, ses.get('csrf', '')):
+            raise ApiError('Invalid CSRF token.', 403)
+
     def current_user(self):
         jar = SimpleCookie(); jar.load(self.headers.get('Cookie', ''))
         m = jar.get(SESSION_COOKIE)
@@ -658,7 +705,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == '/api/session':
                 n = c.execute('SELECT COUNT(*) FROM users').fetchone()[0]
-                return send(self, {'setup_required': n == 0, 'authenticated': bool(self.current_user()), 'user': self.current_user(), 'version': '2.2'})
+                user = self.current_user()
+                csrf = ''
+                if user:
+                    jar = SimpleCookie(); jar.load(self.headers.get('Cookie', ''))
+                    m = jar.get(SESSION_COOKIE)
+                    ses = SESSIONS.get(m.value) if m else None
+                    csrf = ses.get('csrf', '') if ses else ''
+                return send(self, {'setup_required': n == 0, 'authenticated': bool(user), 'user': user,
+                                   'csrf': csrf, 'version': '2.2'})
             u = self.need_user()
             if path == '/api/data':
                 self.need_dashboard_access('internet')
@@ -747,7 +802,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         c = None
         try:
+            self.validate_origin()
             d = payload(self)
+            self.validate_csrf(path)
             if path == '/api/invitations/accept':
                 token = s(d.get('token'))
                 pw = str(d.get('password') or '')
@@ -777,7 +834,7 @@ class Handler(BaseHTTPRequestHandler):
                 row = c.execute('SELECT * FROM users WHERE id=?', (inv['user_id'],)).fetchone()
                 token_session = self.new_session(row['id'])
                 c.close(); c = None
-                return send(self, {'ok': True, 'user': public_user(row)}, cookie=session_cookie(token_session))
+                return send(self, {'ok': True, 'user': public_user(row), 'csrf': SESSIONS[token_session]['csrf']}, cookie=session_cookie(token_session))
             if path == '/api/setup': return self.first_run_setup(d)
             if path == '/api/login': return self.login(d)
             if path == '/api/logout':
@@ -898,9 +955,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def first_run_setup(self, d):
         if os.environ.get('APP_HTTPS') == '1': raise ApiError('Online first-run setup is disabled. Create the Super Admin on a trusted local copy first, then deploy its database.', 403)
+        if self.client_address[0] not in ('127.0.0.1', '::1', 'localhost'): raise ApiError('First-run setup is only allowed from the trusted local machine.', 403)
         c = db.conn()
         try:
+            c.execute('BEGIN IMMEDIATE')
             if c.execute('SELECT COUNT(*) FROM users').fetchone()[0]: raise ApiError('Workspace setup has already been completed.', 409)
+            bootstrap = os.environ.get('KAMELIZER_BOOTSTRAP_TOKEN', '')
+            if bootstrap and not hmac.compare_digest(s(d.get('bootstrap_token')), bootstrap):
+                raise ApiError('Invalid bootstrap token.', 403)
             un = s(d.get('username')).lower(); pw = str(d.get('password') or ''); em = need_email(d.get('email'))
             if len(un) < 3: raise ApiError('Username must contain at least 3 characters.')
             if len(pw) < 10: raise ApiError('Password must be at least 10 characters.')
@@ -909,25 +971,35 @@ class Handler(BaseHTTPRequestHandler):
                                internet_edit,mobile_edit)
                                VALUES(?,?,'super_admin','active',?,?,1,1,1,1)""", (un, em, salt, dig)); c.commit()
             token = self.new_session(cur.lastrowid)
-            return send(self, {'ok': True}, cookie=session_cookie(token))
+            return send(self, {'ok': True, 'csrf': SESSIONS[token]['csrf']}, cookie=session_cookie(token))
         finally: c.close()
 
     def new_session(self, uid):
-        t = secrets.token_urlsafe(36); SESSIONS[t] = {'id': uid, 'exp': time.time() + 28800}; return t
+        t = secrets.token_urlsafe(36)
+        csrf = secrets.token_urlsafe(32)
+        SESSIONS[t] = {'id': uid, 'exp': time.time() + 28800, 'csrf': csrf}
+        return t
 
     def login(self, d):
         un = s(d.get('username')).lower(); pw = str(d.get('password') or '')
-        now = time.time(); fails = [t for t in FAILED_LOGINS.get(un, []) if now - t < 600]
-        if len(fails) >= 8: raise ApiError('Too many failed attempts. Try again in a few minutes.', 429)
+        now = time.time()
+        ip = self.client_ip()
+        ip_fails = [t for t in FAILED_LOGIN_IPS.get(ip, []) if now - t < 600]
+        user_fails = [t for t in FAILED_LOGINS.get(un, []) if now - t < 600]
+        if len(ip_fails) >= 20 or len(user_fails) >= 8:
+            raise ApiError('Too many failed attempts. Try again in a few minutes.', 429)
         c = db.conn()
         try: row = c.execute('SELECT * FROM users WHERE username=? OR lower(email)=lower(?) ORDER BY CASE WHEN username=? THEN 0 ELSE 1 END LIMIT 1', (un, un, un)).fetchone()
         finally: c.close()
         ok = bool(row) and hmac.compare_digest(db.password_digest(pw, row['salt']), row['password_hash'])
         if not ok or row['status'] != 'active':
-            FAILED_LOGINS[un] = fails + [now]
+            FAILED_LOGINS[un] = user_fails + [now]
+            FAILED_LOGIN_IPS[ip] = ip_fails + [now]
             raise ApiError('Incorrect username or password.' if (not ok) else 'This account is disabled. Contact your Super Admin.', 401 if not ok else 403)
         FAILED_LOGINS.pop(un, None)
-        return send(self, {'ok': True, 'user': public_user(row)}, cookie=session_cookie(self.new_session(row['id'])))
+        FAILED_LOGIN_IPS.pop(ip, None)
+        token = self.new_session(row['id'])
+        return send(self, {'ok': True, 'user': public_user(row), 'csrf': SESSIONS[token]['csrf']}, cookie=session_cookie(token))
 
 def make_server(host='127.0.0.1', port=8765):
     srv = ThreadingHTTPServer((host, port), Handler); srv.daemon_threads = True; return srv

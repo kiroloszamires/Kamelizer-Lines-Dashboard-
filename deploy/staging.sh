@@ -65,6 +65,7 @@ WorkingDirectory=$ST
 Environment=KAMELIZER_PORT=8766
 Environment=KAMELIZER_HOST=127.0.0.1
 Environment=KAMELIZER_DISABLE_SCHEDULER=1
+Environment=APP_HTTPS=0
 EnvironmentFile=-/etc/kamelizer/staging.env
 ExecStart=/usr/bin/python3 $ST/app.py
 Restart=on-failure

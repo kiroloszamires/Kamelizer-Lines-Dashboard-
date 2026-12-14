@@ -84,14 +84,19 @@ c.commit(); c.close()
 srv = app.make_server('127.0.0.1', 0); port = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 class Client:
-    def __init__(s): s.cookie=None
+    def __init__(s): s.cookie=None; s.csrf=None
     def req(s, m, p, body=None):
         h = http.client.HTTPConnection('127.0.0.1', port); hd={'Content-Type':'application/json'}
         if s.cookie: hd['Cookie']=s.cookie
+        if s.csrf and m=='POST': hd['X-CSRF-Token']=s.csrf
         h.request(m, p, json.dumps(body) if body is not None else None, hd); r=h.getresponse(); raw=r.read()
         sc=r.getheader('Set-Cookie')
         if sc and 'Max-Age=0' not in sc: s.cookie=sc.split(';')[0]
-        try: return r.status, json.loads(raw)
+        try:
+            result=json.loads(raw)
+            if p=='/api/session' and isinstance(result,dict): s.csrf=result.get('csrf')
+            if isinstance(result,dict) and result.get('csrf'): s.csrf=result['csrf']
+            return r.status, result
         except Exception: return r.status, raw
 admin, emp = Client(), Client()
 assert admin.req('POST','/api/login',{'username':'zamires','password':'AdminPass12345'})[0]==200
