@@ -79,6 +79,9 @@ def session_cookie(token, max_age=28800):
 def drop_sessions_for(uid):
     for t in [t for t, v in SESSIONS.items() if v['id'] == uid]: SESSIONS.pop(t, None)
 
+def need_super(u):
+    if u['role'] != 'super_admin': raise ApiError('Only the Super Admin can do this.', 403)
+
 def active_admins(c, excluding=None):
     q = "SELECT COUNT(*) FROM users WHERE role='super_admin' AND status='active'"
     a = []
@@ -106,6 +109,7 @@ def h_branch_archive(c, u, d):
     return {}
 
 def h_branch_delete(c, u, d):
+    need_super(u)
     bid = int(d.get('id') or 0)
     if not d.get('confirm'): raise ApiError('Deletion must be confirmed.')
     if not c.execute('SELECT 1 FROM branches WHERE id=?', (bid,)).fetchone(): raise ApiError('Branch not found.', 404)
@@ -132,6 +136,7 @@ def h_mobile_branch_save(c, u, d):
         raise ApiError('A mobile branch with this name already exists.', 409)
 
 def h_mobile_branch_delete(c, u, d):
+    need_super(u)
     bid = int(d.get('id') or 0)
     if not d.get('confirm'): raise ApiError('Deletion must be confirmed.')
     if not c.execute('SELECT 1 FROM mobile_branches WHERE id=?', (bid,)).fetchone():
@@ -142,7 +147,7 @@ def h_mobile_branch_delete(c, u, d):
 
 SERVICE_SETS = {'internet': {'internet'}, 'landline': {'landline'}, 'both': {'internet', 'landline'}}
 
-def apply_services(c, lid, d):
+def apply_services(c, u, lid, d):
     """Create/update/remove the Internet and Landline invoices of a line in the same transaction as the line itself.
     Only runs when the request carries `services` (internet | landline | both). Each invoice has its own amount and renewal date."""
     if 'services' not in d: return
@@ -161,6 +166,7 @@ def apply_services(c, lid, d):
     for t in sorted(INVOICE_TYPES - want):
         old = c.execute('SELECT id FROM invoices WHERE line_id=? AND invoice_type=?', (lid, t)).fetchone()
         if old:
+            need_super(u)
             if not d.get('confirm_remove'): raise ApiError('This line already has a %s invoice. Confirm its removal to continue.' % t, 409)
             c.execute('DELETE FROM invoices WHERE id=?', (old['id'],))
 
@@ -192,7 +198,7 @@ def h_line_save(c, u, d):
     else:
         lid = c.execute('''INSERT INTO lines(branch_id,line_name,line_number,isp,connection_type,quota,notes,status,bandwidth_mbps,
                            capacity_value,capacity_unit) VALUES(?,?,?,?,?,?,?,?,?,?,?)''', v).lastrowid
-    apply_services(c, lid, d)
+    apply_services(c, u, lid, d)
     return {'id': lid}
 
 def h_line_archive(c, u, d):
@@ -202,6 +208,7 @@ def h_line_archive(c, u, d):
     return {}
 
 def h_line_delete(c, u, d):
+    need_super(u)
     if not d.get('confirm'): raise ApiError('Deletion must be confirmed.')
     if c.execute('DELETE FROM lines WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0: raise ApiError('Line not found.', 404)
     return {}
@@ -253,8 +260,40 @@ def h_invoice_renew(c, u, d):
     return {'due_date': nd}
 
 def h_invoice_delete(c, u, d):
+    need_super(u)
     if c.execute('DELETE FROM invoices WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0: raise ApiError('Invoice not found.', 404)
     return {}
+
+def h_invoice_void(c, u, d):
+    """Super Admin only: cancel an invoice that was uploaded by mistake / refund it.
+    The invoice and any payment recorded against it are removed from totals, reports and alerts,
+    and a permanent audit row is kept in voided_invoices."""
+    need_super(u)
+    inv = c.execute('''SELECT i.*,l.line_number,l.line_name,b.name branch_name FROM invoices i
+        JOIN lines l ON l.id=i.line_id JOIN branches b ON b.id=l.branch_id WHERE i.id=?''', (int(d.get('id') or 0),)).fetchone()
+    if not inv: raise ApiError('Invoice not found.', 404)
+    refunded = c.execute('SELECT COALESCE(SUM(amount),0) FROM expenses WHERE invoice_id=?', (inv['id'],)).fetchone()[0]
+    c.execute('''INSERT INTO voided_invoices(kind,original_id,branch_name,line_number,amount,due_date,status,paid_at,notes,
+        refunded_amount,void_reason,voided_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''',
+        (inv['invoice_type'], inv['id'], inv['branch_name'], inv['line_number'] or inv['line_name'] or '', inv['amount'], inv['due_date'],
+         inv['status'], inv['paid_at'], inv['notes'] or '', refunded, s(d.get('reason'))[:300], u['username']))
+    c.execute('DELETE FROM expenses WHERE invoice_id=?', (inv['id'],))
+    c.execute('DELETE FROM invoices WHERE id=?', (inv['id'],))
+    return {'refunded': refunded}
+
+def h_mobile_invoice_void(c, u, d):
+    need_super(u)
+    inv = c.execute('''SELECT i.*,m.phone_number,m.provider,b.name branch_name FROM mobile_invoices i
+        JOIN mobile_lines m ON m.id=i.mobile_line_id JOIN mobile_branches b ON b.id=m.branch_id WHERE i.id=?''', (int(d.get('id') or 0),)).fetchone()
+    if not inv: raise ApiError('Mobile invoice not found.', 404)
+    refunded = c.execute('SELECT COALESCE(SUM(amount),0) FROM mobile_payments WHERE mobile_invoice_id=?', (inv['id'],)).fetchone()[0]
+    c.execute('''INSERT INTO voided_invoices(kind,original_id,branch_name,line_number,provider,amount,due_date,status,paid_at,notes,
+        refunded_amount,void_reason,voided_by) VALUES('mobile',?,?,?,?,?,?,?,?,?,?,?,?)''',
+        (inv['id'], inv['branch_name'], inv['phone_number'], inv['provider'], inv['amount'], inv['due_date'], inv['status'],
+         inv['paid_at'], inv['notes'] or '', refunded, s(d.get('reason'))[:300], u['username']))
+    c.execute('DELETE FROM mobile_payments WHERE mobile_invoice_id=?', (inv['id'],))
+    c.execute('DELETE FROM mobile_invoices WHERE id=?', (inv['id'],))
+    return {'refunded': refunded}
 
 def h_expense_save(c, u, d):
     amt = need_amount(d.get('amount')); paid = need_date(d.get('paid_date'), True)
@@ -407,27 +446,29 @@ def h_mobile_line_save(c, u, d):
     providers = {'orange': 'Orange', 'vodafone': 'Vodafone', 'etisalat': 'Etisalat', 'we': 'WE', 'infratec': 'InfraTec'}
     provider = providers.get(s(d.get('provider')).lower())
     if not provider: raise ApiError('Choose a valid mobile provider.')
+    holder = s(d.get('holder_name'))[:120]
     subscription = s(d.get('subscription'))
     if not subscription: raise ApiError('Subscription or package name is required.')
     cost = need_amount(d.get('package_cost'))
     recharge = need_amount(d.get('recharge_amount'))
     renewal = need_date(d.get('renewal_date')) or None
-    values = (bid, phone, provider, subscription, s(d.get('package_details')), cost, recharge, renewal, s(d.get('notes')))
+    values = (bid, phone, provider, subscription, s(d.get('package_details')), cost, recharge, renewal, s(d.get('notes')), holder)
     try:
         if d.get('id'):
             lid = int(d['id'])
             if c.execute('''UPDATE mobile_lines SET branch_id=?,phone_number=?,provider=?,subscription=?,package_details=?,
-                            package_cost=?,recharge_amount=?,renewal_date=?,notes=?,updated_at=datetime('now') WHERE id=?''',
+                            package_cost=?,recharge_amount=?,renewal_date=?,notes=?,holder_name=?,updated_at=datetime('now') WHERE id=?''',
                          values + (lid,)).rowcount == 0:
                 raise ApiError('Mobile line not found.', 404)
             return {'id': lid}
         cur = c.execute('''INSERT INTO mobile_lines(branch_id,phone_number,provider,subscription,package_details,package_cost,
-                           recharge_amount,renewal_date,notes) VALUES(?,?,?,?,?,?,?,?,?)''', values)
+                           recharge_amount,renewal_date,notes,holder_name) VALUES(?,?,?,?,?,?,?,?,?,?)''', values)
         return {'id': cur.lastrowid}
     except sqlite3.IntegrityError:
         raise ApiError('This mobile phone number is already registered.', 409)
 
 def h_mobile_line_delete(c, u, d):
+    need_super(u)
     if not d.get('confirm'): raise ApiError('Deletion must be confirmed.')
     if c.execute('DELETE FROM mobile_lines WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0:
         raise ApiError('Mobile line not found.', 404)
@@ -498,6 +539,7 @@ def h_mobile_invoice_renew(c, u, d):
     return {'id': invoice_id, 'due_date': due}
 
 def h_mobile_invoice_delete(c, u, d):
+    need_super(u)
     if c.execute('DELETE FROM mobile_invoices WHERE id=?', (int(d.get('id') or 0),)).rowcount == 0:
         raise ApiError('Mobile invoice not found.', 404)
     return {}
@@ -522,7 +564,7 @@ def h_mobile_payment_save(c, u, d):
 POST_ROUTES = {
     '/api/branches': h_branch_save, '/api/branches/archive': h_branch_archive, '/api/branches/delete': h_branch_delete,
     '/api/lines': h_line_save, '/api/lines/archive': h_line_archive, '/api/lines/delete': h_line_delete,
-    '/api/invoices': h_invoice_save, '/api/invoices/status': h_invoice_status, '/api/invoices/renew': h_invoice_renew, '/api/invoices/delete': h_invoice_delete,
+    '/api/invoices': h_invoice_save, '/api/invoices/status': h_invoice_status, '/api/invoices/renew': h_invoice_renew, '/api/invoices/delete': h_invoice_delete, '/api/invoices/void': h_invoice_void,
     '/api/expenses': h_expense_save,
     '/api/users': h_user_save, '/api/users/password': h_user_password, '/api/users/delete': h_user_delete,
     '/api/settings': h_settings_save,
@@ -531,7 +573,7 @@ POST_ROUTES = {
 INTERNET_POST_ROUTES = {
     '/api/branches', '/api/branches/archive', '/api/branches/delete',
     '/api/lines', '/api/lines/archive', '/api/lines/delete',
-    '/api/invoices', '/api/invoices/status', '/api/invoices/renew', '/api/invoices/delete',
+    '/api/invoices', '/api/invoices/status', '/api/invoices/renew', '/api/invoices/delete', '/api/invoices/void',
     '/api/expenses',
 }
 
@@ -605,7 +647,7 @@ class Handler(BaseHTTPRequestHandler):
                     FROM mobile_lines m JOIN mobile_branches b ON b.id=m.branch_id
                     ORDER BY b.name,m.phone_number''')],
                     'mobile_invoices': [dict(r) for r in c.execute('''
-                    SELECT i.*,m.phone_number,m.provider,m.branch_id,b.name branch
+                    SELECT i.*,m.phone_number,m.provider,m.holder_name,m.branch_id,b.name branch
                     FROM mobile_invoices i JOIN mobile_lines m ON m.id=i.mobile_line_id
                     JOIN mobile_branches b ON b.id=m.branch_id ORDER BY i.due_date DESC,i.id DESC''')],
                     'mobile_payments': [dict(r) for r in c.execute('''
@@ -649,6 +691,8 @@ class Handler(BaseHTTPRequestHandler):
                     d['mobile_branch_ids'] = [x[0] for x in c.execute('SELECT mobile_branch_id FROM alert_recipient_mobile_branches WHERE recipient_id=?', (r['id'],))]
                     recs.append(d)
                 return send(self, {'recipients': recs})
+            if path == '/api/voided-invoices':
+                return send(self, {'voided': [dict(r) for r in c.execute('SELECT * FROM voided_invoices ORDER BY id DESC LIMIT 500')]})
             if path == '/api/notifications':
                 return send(self, {'logs': [dict(r) for r in c.execute('SELECT * FROM notification_logs ORDER BY id DESC LIMIT 500')]})
             if path == '/api/backup':
@@ -692,6 +736,7 @@ class Handler(BaseHTTPRequestHandler):
                           '/api/mobile-invoices/status': h_mobile_invoice_status,
                           '/api/mobile-invoices/renew': h_mobile_invoice_renew,
                           '/api/mobile-invoices/delete': h_mobile_invoice_delete,
+                          '/api/mobile-invoices/void': h_mobile_invoice_void,
                           '/api/mobile-payments': h_mobile_payment_save}
                 fn = routes.get(path)
                 if not fn: raise ApiError('Not found', 404)

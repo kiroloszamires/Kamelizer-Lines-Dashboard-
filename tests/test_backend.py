@@ -49,7 +49,9 @@ assert c.execute('select count(*) from mobile_lines').fetchone()[0]==old_mobile_
 assert c.execute('select count(*) from mobile_invoices').fetchone()[0]==old_mobile_invoices+(1 if legacy_mobile_seed else 0)
 assert c.execute('select count(*) from mobile_payments').fetchone()[0]==old_mobile_payments+(1 if legacy_mobile_seed else 0)
 assert 'provider' in {row['name'] for row in c.execute('pragma table_info(mobile_lines)')}
-assert c.execute("select value from settings where key='schema_version'").fetchone()[0]=='8'
+assert 'holder_name' in {row['name'] for row in c.execute('pragma table_info(mobile_lines)')}
+assert 'voided_invoices' in {row[0] for row in c.execute("select name from sqlite_master where type='table'")}
+assert c.execute("select value from settings where key='schema_version'").fetchone()[0]=='9'
 for line_id,connection_type,quota,bandwidth in old_line_data:
     expected_capacity,expected_unit=db.legacy_line_capacity(connection_type,quota,bandwidth)
     migrated=c.execute('select capacity_value,capacity_unit from lines where id=?',(line_id,)).fetchone()
@@ -134,11 +136,11 @@ st,r=mobile.req('POST','/api/mobile-branches',{'name':'Nasr City'}); assert st==
 assert len(admin.req('GET','/api/data')[1]['branches'])==internet_branch_count
 assert mobile.req('POST','/api/lines',{'branch_id':nasr,'line_number':'should-not-write'})[0]==403
 assert mobile.req('POST','/api/mobile-lines',{'branch_id':nasr,'phone_number':'+201000000010','provider':'Orange','subscription':'Data'})[0]==400
-st,r=mobile.req('POST','/api/mobile-lines',{'branch_id':mobile_branch,'phone_number':'+201000000000','provider':'Orange','subscription':'Business 20GB','package_details':'20 GB data','package_cost':450,'recharge_amount':500,'renewal_date':'2026-12-30'})
+st,r=mobile.req('POST','/api/mobile-lines',{'branch_id':mobile_branch,'phone_number':'+201000000000','provider':'Orange','subscription':'Business 20GB','package_details':'20 GB data','package_cost':450,'recharge_amount':500,'renewal_date':'2026-12-30','holder_name':'Ahmed Ali'})
 assert st==200; mid=r['id']
-mobile.req('POST','/api/mobile-lines',{'id':mid,'branch_id':mobile_branch,'phone_number':'+201000000000','provider':'WE','subscription':'Business 30GB','package_cost':600,'recharge_amount':650,'renewal_date':'2027-01-30'})
+mobile.req('POST','/api/mobile-lines',{'id':mid,'branch_id':mobile_branch,'phone_number':'+201000000000','provider':'WE','subscription':'Business 30GB','package_cost':600,'recharge_amount':650,'renewal_date':'2027-01-30','holder_name':'Ahmed Ali'})
 mlines=mobile.req('GET','/api/mobile-data')[1]['mobile_lines']
-assert len(mlines)==1 and mlines[0]['branch_id']==mobile_branch and mlines[0]['package_cost']==600 and mlines[0]['provider']=='WE'
+assert len(mlines)==1 and mlines[0]['branch_id']==mobile_branch and mlines[0]['package_cost']==600 and mlines[0]['provider']=='WE' and mlines[0]['holder_name']=='Ahmed Ali'
 st,_=mobile.req('POST','/api/mobile-lines',{'id':mid,'branch_id':mobile_branch,'phone_number':'+201000000000','provider':'InfraTec','subscription':'Business 30GB','package_cost':600,'recharge_amount':650,'renewal_date':'2027-01-30'})
 assert st==200 and next(l for l in mobile.req('GET','/api/mobile-data')[1]['mobile_lines'] if l['id']==mid)['provider']=='InfraTec'
 assert mobile.req('POST','/api/mobile-lines',{'branch_id':mobile_branch,'phone_number':'+201000000003','provider':'T-Mobile','subscription':'Data'})[0]==400
@@ -156,8 +158,8 @@ assert len(after_mobile_billing['payments'])==len(before_mobile_billing['payment
 mr=mobile.req('GET','/api/mobile-reports')[1]['branches']
 mobile_branch_report=next(b for b in mr if b['branch_id']==mobile_branch)
 assert mobile_branch_report['invoice_total']==1200 and mobile_branch_report['paid_total']==600 and mobile_branch_report['unpaid_total']==600 and mobile_branch_report['payment_total']==600 and mobile_branch_report['recharge_total']==650, mobile_branch_report
-assert mobile.req('POST','/api/mobile-branches/delete',{'id':mobile_branch,'confirm':False})[0]==400
-assert mobile.req('POST','/api/mobile-branches/delete',{'id':mobile_branch,'confirm':True})[0]==200
+assert admin.req('POST','/api/mobile-branches/delete',{'id':mobile_branch,'confirm':False})[0]==400
+assert admin.req('POST','/api/mobile-branches/delete',{'id':mobile_branch,'confirm':True})[0]==200
 md=mobile.req('GET','/api/mobile-data')[1]
 assert md['branches']==[] and md['mobile_lines']==[] and md['mobile_invoices']==[] and md['mobile_payments']==[]
 assert len(admin.req('GET','/api/data')[1]['branches'])==internet_branch_count

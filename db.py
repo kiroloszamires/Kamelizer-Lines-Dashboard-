@@ -5,7 +5,7 @@ from datetime import datetime
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get('KAMELIZER_DB', os.path.join(BASE, 'internet_dashboard.db'))
 PBKDF2_ITERATIONS = 260000
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 def legacy_line_capacity(connection_type, quota, bandwidth_mbps):
     quota_text = str(quota or '').strip()
@@ -227,6 +227,26 @@ def ensure_schema():
             elif 'provider' not in mobile_cols:
                 c.execute("ALTER TABLE mobile_lines ADD COLUMN provider TEXT NOT NULL DEFAULT ''")
         c.execute('CREATE INDEX IF NOT EXISTS idx_mobile_lines_branch ON mobile_lines(branch_id)')
+        # ---- name of the person who holds each mobile number ----
+        if 'holder_name' not in _cols(c, 'mobile_lines'):
+            c.execute("ALTER TABLE mobile_lines ADD COLUMN holder_name TEXT NOT NULL DEFAULT ''")
+        # ---- audit trail of voided / refunded invoices (Super Admin only) ----
+        c.execute('''CREATE TABLE IF NOT EXISTS voided_invoices(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL,              -- internet | landline | mobile
+            original_id INTEGER,
+            branch_name TEXT NOT NULL DEFAULT '',
+            line_number TEXT NOT NULL DEFAULT '',
+            provider TEXT NOT NULL DEFAULT '',
+            amount REAL NOT NULL DEFAULT 0,
+            due_date TEXT,
+            status TEXT NOT NULL DEFAULT '',
+            paid_at TEXT,
+            notes TEXT NOT NULL DEFAULT '',
+            refunded_amount REAL NOT NULL DEFAULT 0,
+            void_reason TEXT NOT NULL DEFAULT '',
+            voided_by TEXT NOT NULL DEFAULT '',
+            voided_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
 
         # ---- single measured internet line bandwidth ----
         line_cols = _cols(c, 'lines')

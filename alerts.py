@@ -89,6 +89,7 @@ def build_message(item, settings):
             ('Renewal Date', pretty), ('Days Remaining', dr), ('Invoice Amount', amt)]
     if item.get('mobile_invoice_id'):
         rows.insert(2, ('Provider', item.get('provider') or '—'))
+        if item.get('holder_name'): rows.insert(3, ('Holder', item['holder_name']))
     text = 'Kamelizer – Upcoming Renewal Alert\n\n' + '\n'.join(f'{k}: {v}' for k, v in rows)
     if link: text += f'\n\nOpen in dashboard (sign-in required): {link}'
     tr = ''.join(f'<tr><td style="padding:6px 14px 6px 0;color:#75817d">{html.escape(k)}</td><td style="padding:6px 0;font-weight:600">{html.escape(str(v))}</td></tr>' for k, v in rows)
@@ -128,7 +129,7 @@ def pending_alerts(c, settings, today=None):
             if sent: continue
             it = dict(r); it.update(recipient_id=rc['rid'], email=email, threshold=thr, days_remaining=days)
             out.append(it)
-    mobile_rows = c.execute('''SELECT i.id mobile_invoice_id,i.mobile_line_id,m.phone_number line_number,m.provider,
+    mobile_rows = c.execute('''SELECT i.id mobile_invoice_id,i.mobile_line_id,m.phone_number line_number,m.provider,m.holder_name,
             i.amount,i.due_date,b.id branch_id,b.name branch_name
         FROM mobile_invoices i JOIN mobile_lines m ON m.id=i.mobile_line_id
         JOIN mobile_branches b ON b.id=m.branch_id
@@ -213,7 +214,7 @@ def retry_failed(log_id, sender=None):
                 AND mobile_invoice_id=? AND due_date=? AND lower(recipient_email)=lower(?) AND threshold_days=?""",
                 (r['mobile_invoice_id'], r['due_date'], r['recipient_email'], r['threshold_days'])).fetchone()
             if dup: return {'error': 'This alert was already delivered successfully.'}
-            inv = c.execute('''SELECT i.*,m.id mobile_line_id,m.phone_number,m.provider,b.name branch_name
+            inv = c.execute('''SELECT i.*,m.id mobile_line_id,m.phone_number,m.provider,m.holder_name,b.name branch_name
                 FROM mobile_invoices i JOIN mobile_lines m ON m.id=i.mobile_line_id
                 JOIN mobile_branches b ON b.id=m.branch_id WHERE i.id=?''', (r['mobile_invoice_id'],)).fetchone()
             if not inv or inv['status'] == 'paid' or inv['due_date'] != r['due_date']:
@@ -222,7 +223,7 @@ def retry_failed(log_id, sender=None):
             days = (datetime.strptime(inv['due_date'], '%Y-%m-%d').date() - today).days
             it = {'invoice_id': None, 'mobile_invoice_id': inv['id'], 'mobile_line_id': inv['mobile_line_id'],
                   'line_id': None, 'recipient_id': r['recipient_id'], 'email': r['recipient_email'],
-                  'branch_name': inv['branch_name'], 'line_number': inv['phone_number'], 'provider': inv['provider'],
+                  'branch_name': inv['branch_name'], 'line_number': inv['phone_number'], 'provider': inv['provider'], 'holder_name': inv['holder_name'],
                   'invoice_type': 'mobile', 'due_date': inv['due_date'], 'threshold': r['threshold_days'],
                   'days_remaining': days, 'amount': inv['amount']}
             subj, text, h = build_message(it, settings)
