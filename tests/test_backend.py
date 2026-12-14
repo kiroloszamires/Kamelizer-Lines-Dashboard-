@@ -51,7 +51,7 @@ assert c.execute('select count(*) from mobile_payments').fetchone()[0]==old_mobi
 assert 'provider' in {row['name'] for row in c.execute('pragma table_info(mobile_lines)')}
 assert 'holder_name' in {row['name'] for row in c.execute('pragma table_info(mobile_lines)')}
 assert 'voided_invoices' in {row[0] for row in c.execute("select name from sqlite_master where type='table'")}
-assert c.execute("select value from settings where key='schema_version'").fetchone()[0]=='9'
+assert c.execute("select value from settings where key='schema_version'").fetchone()[0]=='10'
 for line_id,connection_type,quota,bandwidth in old_line_data:
     expected_capacity,expected_unit=db.legacy_line_capacity(connection_type,quota,bandwidth)
     migrated=c.execute('select capacity_value,capacity_unit from lines where id=?',(line_id,)).fetchone()
@@ -207,6 +207,21 @@ admin.req('POST','/api/invoices',{'id':inet,'line_id':l1,'invoice_type':'interne
 print('independent invoices: OK')
 # ---- users ----
 st,r=admin.req('POST','/api/users',{'username':'sara','password':'SaraPassword99','email':'sara@company.com','role':'employee'}); assert st==200; sara=r['id']
+# account invitations are email-based and do not require an account-ID login flow
+st,r=admin.req('POST','/api/users',{'username':'invitee','email':'invitee@company.com','role':'employee'}); assert st==200 and r['invitation'] and r['email']=='invitee@company.com'
+invited=r['id']
+_ic=sqlite3.connect(os.environ['KAMELIZER_DB'])
+invite_row=_ic.execute('select token_hash,expires_at from account_invitations where user_id=?',(invited,)).fetchone()
+assert invite_row and invite_row[1]
+raw_hash=invite_row[0]; _ic.close()
+assert raw_hash
+invitation_token=r['invitation_url'].split('invite=',1)[1]
+invite_client=Client()
+info_status,info=invite_client.req('GET','/api/invitations/accept?token='+invitation_token)
+assert info_status==200 and info['email']=='invitee@company.com'
+st,_=invite_client.req('POST','/api/invitations/accept',{'token':invitation_token,'email':'invitee@company.com','username':'invitee','password':'InvitePass123'})
+assert st==200
+assert Client().req('POST','/api/login',{'username':'invitee@company.com','password':'InvitePass123'})[0]==200
 assert admin.req('POST','/api/users',{'username':'bad','password':'short','email':'x@y.com'})[0]==400
 assert admin.req('POST','/api/users',{'username':'bad2','password':'LongEnoughPw1','email':'nope'})[0]==400
 _rc=sqlite3.connect(os.environ['KAMELIZER_DB']); raw=_rc.execute("select password_hash,salt from users where username='sara'").fetchone(); _rc.close()
@@ -293,6 +308,6 @@ import gc; gc.collect()   # the real procedure stops the service first: no open 
 backup_tool.restore(bk)
 chk=sqlite3.connect(os.environ['KAMELIZER_DB'])
 assert chk.execute('select count(*) from invoices').fetchone()[0]==n_before and chk.execute("select count(*) from branches where name='Maadi'").fetchone()[0]==1
-assert chk.execute('select count(*) from users').fetchone()[0]==initial_user_count+6
+assert chk.execute('select count(*) from users').fetchone()[0]==initial_user_count+7
 print('backup/restore round-trip: OK')
 print('ALL BACKEND TESTS PASSED')

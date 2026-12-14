@@ -394,6 +394,7 @@ D('linesTitle','Lines','الخطوط');D('linesSub','All lines across all branch
 D('repTitle','Reports','التقارير');D('services','Line services','خدمات الخط');D('servicesHint','Choose what this number has. Each service gets its own invoice with its own amount and renewal date.','اختر ما يوجد على هذا الرقم. لكل خدمة فاتورة مستقلة بمبلغها وتاريخ تجديدها.');D('svcInternet','Internet only','إنترنت فقط');D('svcBoth','Internet + Landline','إنترنت + أرضي');D('svcLandline','Landline only','أرضي فقط');D('intAmount','Internet amount','مبلغ الإنترنت');D('intDue','Internet renewal date','تاريخ تجديد الإنترنت');D('landAmount','Landline amount','مبلغ الأرضي');D('landDue','Landline renewal date','تاريخ تجديد الأرضي');D('svcRemoveMsg','The invoice of the service you removed will be deleted. Continue?','سيتم حذف فاتورة الخدمة التي أزلتها. هل تريد المتابعة؟');D('repSub','Totals of all invoices by branch, provider and month.','إجماليات كل الفواتير حسب الفرع والمزود والشهر.');D('repGrand','Total – all branches','إجمالي كل الفروع');D('repGrandSub','All Internet + Landline invoices','كل فواتير الإنترنت + الأرضي');D('repAvg','Average per line','متوسط الخط');D('repPayRec','Payments recorded','المدفوعات المسجلة');D('repShare','Share','النسبة');D('repBranchDet','Branch details','تفاصيل الفروع');D('repBranchDetSub','Lines, invoices and amounts per branch.','الخطوط والفواتير والمبالغ لكل فرع.');D('repProvDet','Provider details','تفاصيل المزودين');D('repMonthly','Due by month','المستحق حسب الشهر');D('repMonthlySub','Invoices grouped by renewal / due month.','الفواتير مجمّعة حسب شهر التجديد / الاستحقاق.');D('repMonth','Month','الشهر');D('repNoDate','No date','بدون تاريخ');D('exportRep','Export report','تصدير التقرير');D('repBranch','Invoice totals by branch','إجمالي الفواتير حسب الفرع');D('repProv','Invoice totals by provider','إجمالي الفواتير حسب المزود');D('totalInv','Total','الإجمالي');D('exportInv','Export invoices','تصدير الفواتير');D('exportPay','Export payments','تصدير المدفوعات');
 /* users */
 D('usTitle','Users','المستخدمون');D('usSub','Accounts, emails and roles. Employees are view-only; only Super Admins can change data.','الحسابات والبريد والصلاحيات. الموظف مشاهدة فقط؛ التعديل لـ Super Admin فقط.');D('addEmployee','Add user','إضافة مستخدم');D('editUser','Edit user','تعديل المستخدم');
+D('acceptInvite','Accept invitation','قبول الدعوة');D('acceptInviteSub','Set your username and password to activate this email account.','حدد اسم المستخدم وكلمة المرور لتفعيل الحساب المرتبط بهذا البريد.');D('invitationSent','Invitation sent by email.','تم إرسال الدعوة عبر البريد الإلكتروني.');D('invitationCreated','User invited. Email delivery is unavailable.','تمت الدعوة؛ إرسال البريد غير متاح حاليًا.');
 D('role','Role','الدور');D('accStatus','Account status','حالة الحساب');D('active','Active','نشط');D('disabled','Disabled','معطّل');D('changePw','Change password','تغيير كلمة المرور');D('newPw','New password (min 10 characters)','كلمة المرور الجديدة (10 أحرف على الأقل)');D('pwMin','Password (min 10 characters)','كلمة المرور (10 أحرف على الأقل)');
 D('disable','Disable','تعطيل');D('enable','Enable','تفعيل');D('delUserTitle','Delete user','حذف المستخدم');D('delUserMsg','Delete “{name}” permanently? Their alert-recipient entry is removed too.','حذف «{name}» نهائياً؟ سيتم أيضاً حذف إدخاله كمستلم تنبيهات.');D('noEmail','no email','بدون بريد');D('created','Created','تاريخ الإنشاء');
 /* alerts */
@@ -477,18 +478,27 @@ function closeModal(){$('modal').classList.remove('show')}
 function confirmBox(title,msg,okLabel,danger=true){return new Promise(res=>{openModal({title,fields:[{type:'html',html:`<div class="note-box ${danger?'bad':''}" style="margin:0">${esc(msg)}</div>`}],saveLabel:okLabel||t('confirm'),onSave:async()=>{res(true)}});
   const m=$('modal');const obs=new MutationObserver(()=>{if(!m.classList.contains('show')){obs.disconnect();setTimeout(()=>res(false),0)}});obs.observe(m,{attributes:true,attributeFilter:['class']})})}
 /* ---------- auth & shell ---------- */
-let setupMode=false;
-function showAuth(setup){setupMode=!!setup;$('appShell').hidden=true;$('authScreen').hidden=false;$('aEmailWrap').hidden=!setup;
-  $('authTitle').textContent=setup?t('setupTitle'):t('signIn');$('authSub').textContent=setup?t('setupSub'):'';$('authBtn').textContent=setup?t('create'):t('signIn');
-  $('aPass').autocomplete=setup?'new-password':'current-password';$('aEmail').required=!!setup;$('authLang').textContent=lang==='ar'?'English':'العربية';$('authError').style.display='none'}
+let setupMode=false,inviteMode=false;
+function showAuth(setup,inviteToken=''){setupMode=!!setup;inviteMode=!!inviteToken;$('appShell').hidden=true;$('authScreen').hidden=false;$('aEmailWrap').hidden=!(setup||inviteMode);
+  $('authTitle').textContent=setup?t('setupTitle'):inviteMode?t('acceptInvite'):t('signIn');
+  $('authSub').textContent=setup?t('setupSub'):inviteMode?t('acceptInviteSub'):'';$('authBtn').textContent=setup?t('create'):inviteMode?t('acceptInvite'):t('signIn');
+  $('aPass').autocomplete=(setup||inviteMode)?'new-password':'current-password';$('aEmail').required=!!(setup||inviteMode);$('aEmail').readOnly=inviteMode;$('authLang').textContent=lang==='ar'?'English':'العربية';$('authError').style.display='none'}
 async function submitAuth(ev){ev.preventDefault();const e=$('authError');e.style.display='none';
-  try{const body={username:$('aUser').value,password:$('aPass').value};if(setupMode)body.email=$('aEmail').value;
-    await api(setupMode?'/api/setup':'/api/login',body);$('aPass').value='';await boot()}catch(x){e.textContent=x.message;e.style.display='block'}return false}
+  try{const inviteToken=new URLSearchParams(location.search).get('invite');const body={username:$('aUser').value,password:$('aPass').value};if(setupMode)body.email=$('aEmail').value;
+    if(inviteMode){body.token=inviteToken;body.email=$('aEmail').value}
+    await api(setupMode?'/api/setup':inviteMode?'/api/invitations/accept':'/api/login',body);$('aPass').value='';
+    if(inviteMode){history.replaceState({},'',location.pathname);inviteMode=false}
+    await boot()}catch(x){e.textContent=x.message;e.style.display='block'}return false}
 async function logout(){try{await api('/api/logout',{})}catch(e){}me=null;showAuth()}
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.body.classList.toggle('rtl',lang==='ar');
   $('languageToggle').textContent=lang==='ar'?'English':'العربية';document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
 function toggleLang(){lang=lang==='ar'?'en':'ar';try{localStorage.setItem('kz_lang',lang)}catch(e){}applyLang();if(me){render()}else showAuth(setupMode)}
 async function boot(){
+  const inviteToken=new URLSearchParams(location.search).get('invite');
+  if(inviteToken){
+    applyLang();
+    try{const info=await api('/api/invitations/accept?token='+encodeURIComponent(inviteToken));showAuth(false,inviteToken);$('aEmail').value=info.email;$('aUser').value=info.username||'';return}catch(e){showAuth(false,'');$('authError').textContent=e.message;$('authError').style.display='block';return}
+  }
   const s=await api('/api/session');
   if(s.setup_required){applyLang();return showAuth(true)}
   if(!s.authenticated){applyLang();return showAuth(false)}
@@ -897,8 +907,8 @@ function openUserForm(id){const u=id?window._users.find(x=>x.id===id):{role:'emp
    {k:'role',label:t('role'),type:'select',value:u.role,opts:[['employee',t('roleEmployee')],['mobile_lines_manager',t('roleMobileManager')],['super_admin',t('roleAdmin')]]},{k:'status',label:t('accStatus'),type:'select',value:u.status,opts:[['active',t('active')],['disabled',t('disabled')]]},
    {k:'internet_permission',label:t('internetPermission'),type:'select',value:mode('internet'),disabled:u.role==='super_admin',opts:[['none',t('permissionNone')],['view',t('permissionView')],['edit',t('permissionEdit')]]},
    {k:'mobile_permission',label:t('mobilePermission'),type:'select',value:mode('mobile'),disabled:u.role==='super_admin',opts:[['none',t('permissionNone')],['view',t('permissionView')],['edit',t('permissionEdit')]]},
-   ...(id?[]:[{k:'password',label:t('pwMin'),type:'password',required:true,full:true}])],
-   onSave:async v=>{await api('/api/users',{...v,id});toast(t('saved'));await render()}});
+   ...(id?[]:[])],
+   onSave:async v=>{const r=await api('/api/users',{...v,id});toast(r.invitation_sent?t('invitationSent'):r.invitation?t('invitationCreated'):t('saved'));await render()}});
   $('f_role').addEventListener('change',ev=>{
     const role=ev.target.value;
     $('f_internet_permission').value=role==='super_admin'?'edit':role==='mobile_lines_manager'?'none':'view';

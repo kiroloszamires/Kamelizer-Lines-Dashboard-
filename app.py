@@ -1,8 +1,8 @@
 """Kamelizer V2 - Network Dashboard server (stdlib + SQLite).
 Roles: super_admin, employee, and mobile_lines_manager. Writes are enforced server-side."""
-import json, os, re, sqlite3, secrets, hmac, time, base64, tempfile
+import json, os, re, sqlite3, secrets, hmac, time, base64, tempfile, hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote, parse_qs
 from http.cookies import SimpleCookie
 from datetime import datetime, date, timedelta
 import db, alerts
@@ -328,6 +328,8 @@ def h_user_save(c, u, d):
         if d.get('id'):
             uid = int(d['id']); old = c.execute('SELECT * FROM users WHERE id=?', (uid,)).fetchone()
             if not old: raise ApiError('User not found.', 404)
+            if c.execute('SELECT 1 FROM users WHERE lower(email)=lower(?) AND id<>?', (email, uid)).fetchone():
+                raise ApiError('This email address is already used by another account.', 409)
             if old['role'] == 'super_admin' and old['status'] == 'active' and (role != 'super_admin' or status != 'active') and active_admins(c, uid) == 0:
                 raise ApiError('You cannot demote or disable the last active Super Admin.')
             if uid == u['id'] and (role != 'super_admin' or status != 'active'): raise ApiError('You cannot demote or disable your own account.')
@@ -339,13 +341,31 @@ def h_user_save(c, u, d):
                     or status != 'active' or old['username'] != username):
                 drop_sessions_for(uid)
             return {'id': uid}
+        if c.execute('SELECT 1 FROM users WHERE lower(email)=lower(?)', (email,)).fetchone():
+            raise ApiError('This email address is already used by an account.', 409)
         pw = str(d.get('password') or '')
-        if len(pw) < 10: raise ApiError('Password must be at least 10 characters.')
-        salt, dig = db.hash_new(pw)
+        invitation = not pw
+        if pw and len(pw) < 10: raise ApiError('Password must be at least 10 characters.')
+        if invitation:
+            salt, dig = db.hash_new(secrets.token_urlsafe(32))
+            invite_status = 'disabled'
+        else:
+            salt, dig = db.hash_new(pw)
+            invite_status = status
         cur = c.execute('''INSERT INTO users(username,email,role,status,salt,password_hash,internet_access,mobile_access,
                            internet_edit,mobile_edit) VALUES(?,?,?,?,?,?,?,?,?,?)''',
-                        (username, email, role, status, salt, dig, internet_access, mobile_access, internet_edit, mobile_edit))
-        return {'id': cur.lastrowid}
+                        (username, email, role, invite_status, salt, dig, internet_access, mobile_access, internet_edit, mobile_edit))
+        uid = cur.lastrowid
+        if invitation:
+            token = secrets.token_urlsafe(32)
+            token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+            expires_at = (datetime.now() + timedelta(days=7)).strftime('%Y-%m-%d %H:%M:%S')
+            c.execute('INSERT INTO account_invitations(user_id,email,token_hash,expires_at) VALUES(?,?,?,?)',
+                      (uid, email, token_hash, expires_at))
+            base = (db.get_settings().get('dashboard_url') or '').rstrip('/')
+            invitation_url = (base + '/?invite=' + quote(token, safe='')) if base else '/?invite=' + quote(token, safe='')
+            return {'id': uid, 'invitation': True, 'email': email, 'invitation_url': invitation_url}
+        return {'id': uid, 'invitation': False}
     except sqlite3.IntegrityError: raise ApiError('This username already exists.', 409)
 
 def h_user_password(c, u, d):
@@ -618,6 +638,19 @@ class Handler(BaseHTTPRequestHandler):
     def route_get(self, path):
         if path == '/': return send(self, HTML, typ='text/html; charset=utf-8')
         if path == '/healthz': return send(self, {'ok': True})
+        if path == '/api/invitations/accept':
+            token = parse_qs(urlparse(self.path).query).get('token', [''])[0]
+            if not token: raise ApiError('Invitation token is required.')
+            c = db.conn()
+            try:
+                token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+                inv = c.execute('''SELECT i.*,u.username,u.email user_email
+                                   FROM account_invitations i JOIN users u ON u.id=i.user_id
+                                   WHERE i.token_hash=? AND i.used_at IS NULL''', (token_hash,)).fetchone()
+                if not inv: raise ApiError('This invitation is invalid or has already been used.', 404)
+                if inv['expires_at'] < datetime.now().strftime('%Y-%m-%d %H:%M:%S'): raise ApiError('This invitation has expired.', 410)
+                return send(self, {'email': inv['email'], 'username': inv['username']})
+            finally: c.close()
         c = db.conn()
         try:
             if path == '/api/session':
@@ -709,6 +742,36 @@ class Handler(BaseHTTPRequestHandler):
         c = None
         try:
             d = payload(self)
+            if path == '/api/invitations/accept':
+                token = s(d.get('token'))
+                pw = str(d.get('password') or '')
+                username = s(d.get('username')).lower()
+                email = need_email(d.get('email'))
+                if not token: raise ApiError('Invitation token is required.')
+                if len(username) < 3 or not re.match(r'^[a-z0-9._\-]+$', username):
+                    raise ApiError('Username: at least 3 characters (letters, numbers, . _ -).')
+                if len(pw) < 10: raise ApiError('Password must be at least 10 characters.')
+                c = db.conn(); c.execute('BEGIN IMMEDIATE')
+                token_hash = hashlib.sha256(token.encode('utf-8')).hexdigest()
+                inv = c.execute('''SELECT i.*,u.id user_id
+                                   FROM account_invitations i JOIN users u ON u.id=i.user_id
+                                   WHERE i.token_hash=? AND i.used_at IS NULL''', (token_hash,)).fetchone()
+                if not inv: raise ApiError('This invitation is invalid or has already been used.', 404)
+                if inv['expires_at'] < datetime.now().strftime('%Y-%m-%d %H:%M:%S'): raise ApiError('This invitation has expired.', 410)
+                if email.lower() != inv['email'].lower(): raise ApiError('The invited email address does not match.')
+                if c.execute('SELECT 1 FROM users WHERE lower(email)=lower(?) AND id<>?', (email, inv['user_id'])).fetchone():
+                    raise ApiError('This email address is already used by another account.', 409)
+                if c.execute('SELECT 1 FROM users WHERE username=? AND id<>?', (username, inv['user_id'])).fetchone():
+                    raise ApiError('This username already exists.', 409)
+                salt, dig = db.hash_new(pw)
+                c.execute('UPDATE users SET username=?,email=?,status=?,salt=?,password_hash=? WHERE id=?',
+                          (username, email, 'active', salt, dig, inv['user_id']))
+                c.execute("UPDATE account_invitations SET used_at=datetime('now') WHERE id=?", (inv['id'],))
+                c.commit()
+                row = c.execute('SELECT * FROM users WHERE id=?', (inv['user_id'],)).fetchone()
+                token_session = self.new_session(row['id'])
+                c.close(); c = None
+                return send(self, {'ok': True, 'user': public_user(row)}, cookie=session_cookie(token_session))
             if path == '/api/setup': return self.first_run_setup(d)
             if path == '/api/login': return self.login(d)
             if path == '/api/logout':
@@ -722,7 +785,22 @@ class Handler(BaseHTTPRequestHandler):
                 if not fn: raise ApiError('Not found', 404)
                 c = db.conn(); c.execute('BEGIN IMMEDIATE')
                 res = fn(c, user, d); c.commit()
-                return send(self, dict(ok=True, **(res or {})))
+                response = dict(ok=True, **(res or {}))
+                if path == '/api/users' and (res or {}).get('invitation'):
+                    st = db.get_settings()
+                    invitation_url = res['invitation_url']
+                    if invitation_url.startswith('/'):
+                        base = (st.get('dashboard_url') or '').rstrip('/')
+                        invitation_url = base + invitation_url if base else invitation_url
+                    try:
+                        alerts.send_mail(st, res['email'], 'You are invited to Kamelizer',
+                                         'You have been invited to create your Kamelizer account.\nOpen this invitation: ' + invitation_url,
+                                         '<p>You have been invited to create your Kamelizer account.</p><p><a href="' + invitation_url.replace('&','&amp;') + '">Accept invitation</a></p>')
+                        response['invitation_sent'] = True
+                    except Exception as e:
+                        response['invitation_sent'] = False
+                        response['invitation_error'] = str(e)
+                return send(self, response)
             if path.startswith('/api/mobile-lines'):
                 user = self.need_dashboard_access('mobile', edit=True)
                 fn = {'/api/mobile-lines': h_mobile_line_save, '/api/mobile-lines/delete': h_mobile_line_delete}.get(path)
@@ -813,7 +891,7 @@ class Handler(BaseHTTPRequestHandler):
         now = time.time(); fails = [t for t in FAILED_LOGINS.get(un, []) if now - t < 600]
         if len(fails) >= 8: raise ApiError('Too many failed attempts. Try again in a few minutes.', 429)
         c = db.conn()
-        try: row = c.execute('SELECT * FROM users WHERE username=?', (un,)).fetchone()
+        try: row = c.execute('SELECT * FROM users WHERE username=? OR lower(email)=lower(?) ORDER BY CASE WHEN username=? THEN 0 ELSE 1 END LIMIT 1', (un, un, un)).fetchone()
         finally: c.close()
         ok = bool(row) and hmac.compare_digest(db.password_digest(pw, row['salt']), row['password_hash'])
         if not ok or row['status'] != 'active':

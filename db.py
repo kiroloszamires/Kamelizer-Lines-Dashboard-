@@ -5,7 +5,7 @@ from datetime import datetime
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.environ.get('KAMELIZER_DB', os.path.join(BASE, 'internet_dashboard.db'))
 PBKDF2_ITERATIONS = 260000
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 def legacy_line_capacity(connection_type, quota, bandwidth_mbps):
     quota_text = str(quota or '').strip()
@@ -346,6 +346,16 @@ def ensure_schema():
             ON notification_logs(mobile_invoice_id, due_date, lower(recipient_email), threshold_days)
             WHERE status='sent' AND kind='mobile_renewal' """)
         c.execute('CREATE INDEX IF NOT EXISTS idx_notif_created ON notification_logs(created_at)')
+
+        # ---- account invitations: invitations are owned by email, never by an account ID ----
+        c.execute('''CREATE TABLE IF NOT EXISTS account_invitations(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            email TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            expires_at TEXT NOT NULL,
+            used_at TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
 
         # ---- one-time data migration: line renewal/amount -> internet invoice ----
         done = c.execute("SELECT value FROM settings WHERE key='schema_version'").fetchone()
